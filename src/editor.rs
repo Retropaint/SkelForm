@@ -680,20 +680,16 @@ pub fn simple_event(
             }
         }
         Events::NewStyle => {
-            let ids = tabs[ui.sel_tab]
-                .armature
-                .styles
-                .iter()
-                .map(|set| set.id)
-                .collect();
+            let styles = &tabs[ui.sel_tab].armature.styles;
+            let ids = styles.iter().map(|set| set.id).collect();
+            let new_id = generate_id(ids);
             tabs[ui.sel_tab].armature.styles.push(crate::Style {
-                id: generate_id(ids),
+                id: new_id,
                 name: "".to_string(),
                 textures: vec![],
                 active: true,
             });
-            ui.rename_id =
-                "style_".to_string() + &(tabs[ui.sel_tab].armature.styles.len() - 1).to_string();
+            ui.rename_id = "style_".to_string() + &new_id.to_string();
             ui.just_made_style = true;
         }
         Events::DeleteSelectedKeyframes => {
