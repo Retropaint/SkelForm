@@ -136,13 +136,23 @@ fn left(
                 add_thumb_tex!("skellina_icon.png", "../assets/skellina_icon.png");
 
                 let key = "skellington_icon.png";
+
+                #[cfg(not(debug_assertions))]
                 let sample = utils::bin_path().join("samples").join(SKEL_SKF);
+                #[cfg(debug_assertions)]
+                let sample = utils::bin_path().join("../../samples").join(SKEL_SKF);
+
                 let desc = shared_ui.loc("startup.skellington_sample_desc");
                 let name = "Skellington";
                 sample_button!(key, name, sample, desc);
 
                 let key = "skellina_icon.png";
+
+                #[cfg(not(debug_assertions))]
                 let sample = utils::bin_path().join("samples").join(SKELA_SKF);
+                #[cfg(debug_assertions)]
+                let sample = utils::bin_path().join("../../samples").join(SKELA_SKF);
+
                 let desc = shared_ui.loc("startup.skellina_sample_desc");
                 sample_button!(key, "Skellina", sample, desc);
             }
