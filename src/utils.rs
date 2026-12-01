@@ -1047,8 +1047,13 @@ pub fn import<R: Read + std::io::Seek>(
         custom_err!(root_err.to_string());
     }
 
+    let arm_path = if path.file_name().unwrap().to_str().unwrap().chars().next() != Some('_') {
+        Some(path.to_path_buf())
+    } else {
+        None
+    };
     let mut temp_arm = shared::Armature {
-        path: Some(path.clone()),
+        path: arm_path,
         bones: root.bones.clone(),
         animations: root.animations.clone(),
         styles: root.styles.clone(),
