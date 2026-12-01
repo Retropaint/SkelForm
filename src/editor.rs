@@ -57,8 +57,6 @@ pub fn iterate_events(
         };
     }
 
-    let armature = &mut tabs[ui.sel_tab].armature;
-
     if event == Events::SetTabPos {
         tabs[events.values[0] as usize].armature.tab_pos =
             Vec2::new(events.values[1], events.values[2]);
@@ -142,15 +140,15 @@ pub fn iterate_events(
     } else if event == Events::MoveAnimation {
         let drag = events.values[0] as usize;
         let mut hov = events.values[1] as usize;
-        let anim = armature.animations[drag].clone();
-        armature.animations.remove(drag);
+        let anim = tabs[ui.sel_tab].armature.animations[drag].clone();
+        tabs[ui.sel_tab].armature.animations.remove(drag);
 
         // anim will end up below selected if hov isn't adjusted
         if hov > drag {
             hov -= 1;
         }
 
-        armature.animations.insert(hov, anim);
+        tabs[ui.sel_tab].armature.animations.insert(hov, anim);
 
         tabs[ui.sel_tab].selections.anim = hov;
 
@@ -303,7 +301,8 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=2);
     } else if event == Events::ToggleIkDisabled {
-        armature.bones[events.values[0] as usize].ik_disabled = events.values[1] == 1.;
+        tabs[ui.sel_tab].armature.bones[events.values[0] as usize].ik_disabled =
+            events.values[1] == 1.;
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::SetBindWeight {
@@ -352,11 +351,19 @@ pub fn iterate_events(
             anim_id = usize::MAX;
         }
 
-        #[rustfmt::skip]
-        edit_bone(armature, config, events.values[0] as i32, anim_el, events.values[2], events.str_values[0].clone(), anim_id, anim_frame);
-        cleanup_keyframes(&mut armature.animations);
+        edit_bone(
+            &mut tabs[ui.sel_tab].armature,
+            config,
+            events.values[0] as i32,
+            anim_el,
+            events.values[2],
+            events.str_values[0].clone(),
+            anim_id,
+            anim_frame,
+        );
+        cleanup_keyframes(&mut tabs[ui.sel_tab].armature.animations);
 
-        ui.warnings = check_warnings(armature);
+        ui.warnings = check_warnings(&tabs[ui.sel_tab].armature);
 
         edit_mode.edit_time = 0.;
 
@@ -364,17 +371,15 @@ pub fn iterate_events(
         events.values.drain(0..=4);
         events.str_values.remove(0);
     } else if event == Events::ToggleBoneFolded {
-        armature
-            .bones
-            .iter_mut()
-            .find(|b| b.id == events.values[0] as i32)
-            .unwrap()
-            .folded = events.values[1] == 1.;
+        let bone_id = events.values[0] as i32;
+        let bones = &mut tabs[ui.sel_tab].armature.bones;
+        bones.iter_mut().find(|b| b.id == bone_id).unwrap().folded = events.values[1] == 1.;
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::ToggleBoneAnimFolded {
         let id = events.values[0] as i32;
-        let bone = &mut armature.bones.iter_mut().find(|b| b.id == id).unwrap();
+        let bones = &mut tabs[ui.sel_tab].armature.bones;
+        let bone = bones.iter_mut().find(|b| b.id == id).unwrap();
         bone.anim_folded = events.values[1] == 1.;
 
         events.events.remove(0);
@@ -426,30 +431,35 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::MoveStyle {
-        let style = armature.styles[events.values[0] as usize].clone();
-        armature.styles.insert(events.values[1] as usize, style);
+        let style = tabs[ui.sel_tab].armature.styles[events.values[0] as usize].clone();
+        tabs[ui.sel_tab]
+            .armature
+            .styles
+            .insert(events.values[1] as usize, style);
         let mut idx = events.values[0] as usize;
         if events.values[0] > events.values[1] {
             idx += 1;
         }
-        armature.styles.remove(idx);
-        ui.warnings = check_warnings(armature);
+        tabs[ui.sel_tab].armature.styles.remove(idx);
+        ui.warnings = check_warnings(&tabs[ui.sel_tab].armature);
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::ToggleStyleActive {
+        let armature = &mut tabs[ui.sel_tab].armature;
         armature.styles[events.values[0] as usize].active =
             !armature.styles[events.values[0] as usize].active;
         for b in 0..armature.bones.len() {
-            let bone = &armature.bones[b];
-            if bone.tex != "" {
-                armature.set_bone_tex(bone.id, bone.tex.clone(), usize::MAX, -1);
+            let bone_id = armature.bones[b].id;
+            let bone_tex = armature.bones[b].tex.clone();
+            if bone_tex != "" {
+                armature.set_bone_tex(bone_id, bone_tex, usize::MAX, -1);
             }
         }
-        ui.warnings = check_warnings(armature);
+        ui.warnings = check_warnings(&tabs[ui.sel_tab].armature);
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::ToggleAnimPlaying {
-        let anim = &mut armature.animations[events.values[0] as usize];
+        let anim = &mut tabs[ui.sel_tab].armature.animations[events.values[0] as usize];
         let playing = events.values[1] == 1.;
         anim.elapsed = if playing { Some(Instant::now()) } else { None };
         events.events.remove(0);
