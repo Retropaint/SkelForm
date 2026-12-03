@@ -937,6 +937,20 @@ pub fn draw_bottom_bar(
                 events.toggle_onion_layers(if edit_mode.onion_layers { 0 } else { 1 });
             }
 
+            // transition/keyframe mode
+            let tooltip;
+            let img;
+            if shared_ui.anim_transitions {
+                tooltip = shared_ui.loc("keyframe_editor.keyframe_desc");
+                img = shared_ui.keyframe_img.as_ref().unwrap()
+            } else {
+                tooltip = shared_ui.loc("keyframe_editor.transition_desc");
+                img = shared_ui.transition_img.as_ref().unwrap()
+            };
+            if ui.skf_button_img(img, 4).on_hover_text(tooltip).clicked() {
+                shared_ui.anim_transitions = !shared_ui.anim_transitions;
+            }
+
             if shared_ui.adjusting_anim_speed == -999. {
                 // adjust speed toggle
                 let button = ui
@@ -961,15 +975,6 @@ pub fn draw_bottom_bar(
                     events.adjust_kfs_by_speed(value);
                     shared_ui.adjusting_anim_speed = -999.;
                 }
-            }
-
-            let trans_str = if shared_ui.anim_transitions {
-                "Keyframes"
-            } else {
-                "Transitions"
-            };
-            if ui.skf_button(trans_str).clicked() {
-                shared_ui.anim_transitions = !shared_ui.anim_transitions;
             }
         });
     });

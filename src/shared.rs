@@ -713,6 +713,8 @@ pub struct Ui {
     pub ik_img: Option<egui::TextureHandle>,
     pub lock_img: Option<egui::TextureHandle>,
     pub unlock_img: Option<egui::TextureHandle>,
+    pub transition_img: Option<egui::TextureHandle>,
+    pub keyframe_img: Option<egui::TextureHandle>,
     pub use_fallback: bool,
     pub language: String,
     pub lang_import_modal: bool,

@@ -442,6 +442,8 @@
     "double_click_tip": "Double-click to select related keyframes in this bone",
     "play_tooltip": "Left-click - play animation\nRight-click - play animation & restart current ones",
     "adjust_speed_tooltip": "Adjust keyframes based on speed (starting from 1).\nExample: enter 2 to double the speed, or 0.5 to halve it",
+    "transition_desc": "Switch to Transition mode",
+    "keyframe_desc": "Switch to Keyframe mode",
     "elements": {
       "PositionX": "Position X",
       "PositionY": "Position Y",

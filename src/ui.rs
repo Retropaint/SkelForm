@@ -9,6 +9,7 @@ use crate::*;
 #[rustfmt::skip]
 pub trait EguiUi {
     fn skf_button(&mut self, text: impl Into<egui::WidgetText>) -> egui::Response;
+    fn skf_button_img(&mut self, img: &egui::TextureHandle, width: usize) -> egui::Response;
     fn sized_skf_button(&mut self, size: impl Into<egui::Vec2>, text: impl Into<egui::WidgetText>) -> egui::Response;
     fn gradient(&mut self, rect: egui::Rect, top: Color32, bottom: Color32);
     fn clickable_label(&mut self, text: impl Into<egui::WidgetText>) -> egui::Response;
@@ -132,6 +133,13 @@ pub fn draw(
     load_png(&mut shared_ui.lock_img, lock_bytes, "lock", context);
     let unlock_bytes = include_bytes!("../assets/unlock.png");
     load_png(&mut shared_ui.unlock_img, unlock_bytes, "unlock", context);
+    let transition_bytes = include_bytes!("../assets/transition.png");
+    let img = &mut shared_ui.transition_img;
+    load_png(img, transition_bytes, "transition", context);
+    let keyframe_bytes = include_bytes!("../assets/keyframe.png");
+    let img = &mut shared_ui.keyframe_img;
+    load_png(img, keyframe_bytes, "keyframe", context);
+
     let icon_size = 200;
     if shared_ui.icon_images.len() == 0 {
         // default animation icon file (baked-in)
@@ -1729,6 +1737,20 @@ impl EguiUi for egui::Ui {
     fn skf_button(&mut self, text: impl Into<egui::WidgetText>) -> egui::Response {
         self.add(egui::Button::new(text).corner_radius(egui::CornerRadius::ZERO))
             .on_hover_cursor(egui::CursorIcon::PointingHand)
+    }
+
+    fn skf_button_img(&mut self, img: &egui::TextureHandle, width: usize) -> egui::Response {
+        // add whitespace for button width
+        let mut str = String::with_capacity(width);
+        for _ in 0..width {
+            str += " ";
+        }
+
+        let response = self
+            .add(egui::Button::new(str).corner_radius(egui::CornerRadius::ZERO))
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        egui::Image::new(img).paint_at(self, response.rect.shrink(2.));
+        response
     }
 
     fn sized_skf_button(
