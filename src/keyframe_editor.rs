@@ -898,13 +898,13 @@ pub fn draw_bottom_bar(
             ui.add_space(5.);
 
             // current frame input
-            ui.label(&shared_ui.loc("keyframe_editor.frame"));
             let mut frame = selections.anim_frame;
             ui.add(
                 egui::DragValue::new(&mut frame)
                     .speed(0.1)
                     .update_while_editing(false),
-            );
+            )
+            .on_hover_text(&shared_ui.loc("keyframe_editor.frame"));
             if frame != sel.anim_frame && frame >= 0 {
                 events.select_anim_frame(frame as usize, false, false);
             }
@@ -913,8 +913,12 @@ pub fn draw_bottom_bar(
             let fps = armature.sel_anim(&sel).unwrap().fps;
             ui.label(&shared_ui.loc("keyframe_editor.fps"))
                 .on_hover_text(&shared_ui.loc("keyframe_editor.frames_per_second"));
+            let options = TextInputOptions {
+                size: Vec2::new(20., 20.),
+                ..Default::default()
+            };
             let (edited, value, _) =
-                ui.float_input("fps".to_string(), shared_ui, fps as f32, 1., None);
+                ui.float_input("fps".to_string(), shared_ui, fps as f32, 1., Some(options));
             if edited {
                 events.adjust_keyframes_by_fps(value as usize);
             }
