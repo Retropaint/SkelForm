@@ -57,6 +57,14 @@ pub fn iterate_events(
         };
     }
 
+    // save selected tab to copy buffer if this is a copy event
+    match event {
+        E::CopyBone | E::CopySelectedKeyframes | E::GlobalCopy => {
+            copy_buffer.tab_idx = ui.sel_tab;
+        }
+        _ => {}
+    }
+
     if event == Events::SetTabPos {
         tabs[events.values[0] as usize].armature.tab_pos =
             Vec2::new(events.values[1], events.values[2]);
@@ -824,7 +832,12 @@ pub fn simple_event(
             styles.remove(idx);
         }
         Events::CopyBone => copy_bone(copy_buffer, &mut tabs[ui.sel_tab], value as i32),
-        Events::PasteBone => paste_bone(copy_buffer, &mut tabs[ui.sel_tab], value as i32),
+        Events::PasteBone => {
+            if copy_buffer.tab_idx != ui.sel_tab {
+                paste_textures_from_bones(copy_buffer, ui.sel_tab, tabs);
+            }
+            paste_bone(copy_buffer, &mut tabs[ui.sel_tab], value as i32)
+        }
         Events::NewAnimation => {
             tabs[ui.sel_tab].armature.new_animation();
             let idx = tabs[ui.sel_tab].armature.animations.len() - 1;
@@ -1404,6 +1417,9 @@ pub fn simple_event(
                 paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], frame);
             }
             "bone" => {
+                if copy_buffer.tab_idx != ui.sel_tab {
+                    paste_textures_from_bones(copy_buffer, ui.sel_tab, tabs);
+                }
                 tabs[ui.sel_tab].new_undo_bones();
                 let sbi = &tabs[ui.sel_tab].selections.bone_ids;
                 let bone_id = if sbi.len() > 0 { sbi[0] } else { i32::MAX };
@@ -2638,4 +2654,64 @@ pub fn switch_to_armature(
 
     ui.warnings = check_warnings(&tabs[new_sel_tab].armature);
     ui.changed_window_name = false;
+}
+
+pub fn paste_textures_from_bones(
+    copy_buffer: &CopyBuffer,
+    sel_tab: usize,
+    tabs: &mut Vec<ArmatureTab>,
+) {
+    let mut created_new_style = false;
+    for bone in &copy_buffer.bones {
+        if bone.tex == "" {
+            continue;
+        }
+
+        // this copied bone has a texture!
+
+        for s in 0..tabs[copy_buffer.tab_idx].armature.styles.len() {
+            let textures = &tabs[copy_buffer.tab_idx].armature.styles[s].textures;
+            let tex = textures.iter().find(|t| t.name == bone.tex);
+            if tex == None {
+                continue;
+            }
+            let tex = tex.unwrap().clone();
+
+            // found the copied texture
+
+            if !created_new_style {
+                // create new style called 'Copied Textures'
+                let styles = &tabs[copy_buffer.tab_idx].armature.styles;
+                let ids: Vec<i32> = styles.iter().map(|s| s.id).collect();
+                tabs[sel_tab].armature.styles.push(Style {
+                    id: generate_id(ids),
+                    name: "Copied Textures".to_string(),
+                    active: true,
+                    textures: vec![tex.clone()],
+                });
+                created_new_style = true;
+            } else {
+                let style = tabs[sel_tab].armature.styles.last_mut().unwrap();
+                style.textures.push(tex.clone());
+            }
+
+            // add texture data to selected armature
+
+            let tex_data = tabs[copy_buffer.tab_idx]
+                .armature
+                .tex_data
+                .iter()
+                .find(|d| d.id == tex.data_id)
+                .cloned();
+            tabs[sel_tab].armature.tex_data.push(tex_data.unwrap());
+
+            // set new texture data ID
+            let len = tabs[sel_tab].armature.tex_data.len();
+            tabs[sel_tab].armature.tex_data.last_mut().unwrap().id = len as i32;
+
+            // set new texture to point to its proper data ID
+            let style = tabs[sel_tab].armature.styles.last_mut().unwrap();
+            style.textures.last_mut().unwrap().data_id = len as i32;
+        }
+    }
 }

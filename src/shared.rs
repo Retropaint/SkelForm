@@ -2314,6 +2314,7 @@ pub struct CopyBuffer {
     pub keyframes: Vec<Keyframe>,
     pub anims: Vec<Animation>,
     pub bones: Vec<Bone>,
+    pub tab_idx: usize,
 }
 
 #[derive(Default, Clone, PartialEq, Debug)]
