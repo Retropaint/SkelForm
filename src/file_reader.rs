@@ -594,6 +594,7 @@ pub fn read_psd(
 
     shared.ui.startup_window = false;
 }
+
 pub fn create_texture(
     image: &image::DynamicImage,
     dimensions: Vec2,

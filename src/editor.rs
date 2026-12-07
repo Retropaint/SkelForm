@@ -1160,7 +1160,13 @@ pub fn simple_event(
 
             let style = style.unwrap();
             let trimmed = str_value.trim_start().trim_end().to_string();
-            let tex_names: Vec<String> = style.textures.iter().map(|t| t.name.clone()).collect();
+            let mut tex_names: Vec<&str> = vec![];
+            for t in 0..style.textures.len() {
+                if t == value as usize {
+                    continue;
+                }
+                tex_names.push(&style.textures[t].name);
+            }
 
             let filter = tex_names.iter().filter(|name| **name == trimmed);
             if filter.count() > 0 {
