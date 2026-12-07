@@ -502,9 +502,11 @@ impl ApplicationHandler for App {
                                 .sel_style(&shared.sel_tab().selections)
                                 .unwrap();
                             let id = shared.sel_tab().selections.tex_ids[i] as usize;
-                            let data_id = style.textures[id].data_id;
-                            let tex_data = &mut shared.tabs[shared.ui.sel_tab].armature.tex_data
-                                [data_id as usize];
+                            let texture = style.textures[id].clone();
+                            let tex_data = &mut shared.tabs[shared.ui.sel_tab]
+                                .armature
+                                .tex_data_mut(&texture)
+                                .unwrap();
 
                             // trim transparent edges off
                             let img = file_reader::trim_transparent(&tex_data.image);

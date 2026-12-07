@@ -1798,6 +1798,10 @@ impl Armature {
         self.tex_data.iter().find(|d| d.id == tex.data_id)
     }
 
+    pub fn tex_data_mut(&mut self, tex: &Texture) -> Option<&mut TextureData> {
+        self.tex_data.iter_mut().find(|d| d.id == tex.data_id)
+    }
+
     pub fn sel_style(&self, selections: &SelectionState) -> Option<&Style> {
         self.styles.iter().find(|s| s.id == selections.style_id)
     }

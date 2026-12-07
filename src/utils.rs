@@ -291,17 +291,9 @@ pub fn render_spritesheets(
 
             let frames = &mut shared_ui.rendered_spritesheets[spritesheet_idx];
             let clear = &shared_ui.video_clear_bg;
-            let mapped_frames = &mut shared_ui.mapped_frames;
+            let mapped = &mut shared_ui.mapped_frames;
             let size = shared_ui.sprite_size;
-            backend.take_screenshot(
-                size,
-                &mut new_arm,
-                &cam,
-                clear,
-                frames,
-                mapped_frames,
-                renderer,
-            );
+            backend.take_screenshot(size, &mut new_arm, &cam, clear, frames, mapped, renderer);
         }
 
         spritesheet_idx += 1;

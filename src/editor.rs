@@ -1417,10 +1417,10 @@ pub fn simple_event(
                 paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], frame);
             }
             "bone" => {
+                tabs[ui.sel_tab].new_undo_bones();
                 if copy_buffer.tab_idx != ui.sel_tab {
                     paste_textures_from_bones(copy_buffer, ui.sel_tab, tabs);
                 }
-                tabs[ui.sel_tab].new_undo_bones();
                 let sbi = &tabs[ui.sel_tab].selections.bone_ids;
                 let bone_id = if sbi.len() > 0 { sbi[0] } else { i32::MAX };
                 paste_bone(copy_buffer, &mut tabs[ui.sel_tab], bone_id);
