@@ -196,7 +196,6 @@ pub fn save_web(armature: &Armature, camera: &Camera, edit_mode: &EditMode, save
 pub fn render_spritesheets(
     tab: &ArmatureTab,
     shared_ui: &mut shared::Ui,
-    config: &Config,
     backend: &BackendRenderer,
     renderer: &Renderer,
 ) {
@@ -217,7 +216,7 @@ pub fn render_spritesheets(
             let mut new_arm = tab.armature.clone();
             for f in 0..all_frames {
                 new_arm.bones = tab.armature.animate(a, f % last_frame);
-                let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera, config);
+                let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera);
                 left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
                 right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
             }
@@ -245,7 +244,7 @@ pub fn render_spritesheets(
             right_bot = Vec2::new(-f32::MAX, f32::MAX);
             for f in 0..all_frames {
                 new_arm.bones = tab.armature.animate(a, f % last_frame);
-                let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera, config);
+                let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera);
                 left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
                 right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
             }
@@ -254,6 +253,7 @@ pub fn render_spritesheets(
         // adjust camera to the biggest boundary
         let mut cam = tab.camera.clone();
         cam.pos = (left_top + right_bot) / 2.;
+        println!("{} {}", left_top, right_bot);
         // cam will zoom out until it gets the farthest boundary
         cam.zoom = (right_bot.x - cam.pos.x)
             .abs()

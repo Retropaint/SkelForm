@@ -832,13 +832,13 @@ fn tri_point(p: &Vec2, a: &Vec2, b: &Vec2, c: &Vec2) -> (f32, f32, f32, f32) {
     (-1., -1., -1., -1.)
 }
 
-pub fn get_sprite_boundary(armature: &Armature, camera: &Camera, config: &Config) -> (Vec2, Vec2) {
+pub fn get_sprite_boundary(armature: &Armature, camera: &Camera) -> (Vec2, Vec2) {
     let mut temp_arm = Armature::default();
     temp_arm.bones = armature.bones.clone();
     construction(&mut temp_arm.bones, &armature.bones);
     temp_arm.bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));
 
-    let mut cam = world_camera(&camera, &config);
+    let mut cam = camera.clone();
     cam.pos = Vec2::new(0., 0.);
     cam.zoom = 1.;
 
@@ -852,7 +852,13 @@ pub fn get_sprite_boundary(armature: &Armature, camera: &Camera, config: &Config
 
         for v in 0..temp_arm.bones[b].vertices.len() {
             let tb = &temp_arm.bones[b];
-            let new_vert = world_vert(tb.vertices[v], &cam, 1., Vec2::default());
+            let tex = armature.tex_of(temp_arm.bones[b].id);
+            let left = if is_facing_left(tb.scale) { -1. } else { 1. };
+            let final_pivot = utils::rotate(
+                &(tex.unwrap().size * tb.pivot_pos * tb.scale),
+                tb.rot * left,
+            );
+            let new_vert = world_vert(tb.vertices[v], &cam, cam.aspect_ratio(), final_pivot);
 
             let pos = new_vert.pos;
             left_top = Vec2::new(left_top.x.min(pos.x), left_top.y.max(pos.y));
