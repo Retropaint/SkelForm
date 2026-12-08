@@ -313,11 +313,10 @@ pub fn encode_spritesheets(
         if !shared_ui.exporting_anims[a] {
             continue;
         }
+        let spritesheet = &shared_ui.rendered_spritesheets[idx];
 
         // setup sheet size
-        let mut rows: f32 =
-            shared_ui.rendered_spritesheets[idx].len() as f32 / shared_ui.sprites_per_row as f32;
-
+        let mut rows: f32 = spritesheet.len() as f32 / shared_ui.sprites_per_row as f32;
         // add 1 row if it doesn't end up as an integer
         rows = if rows % 1 as f32 == 0 as f32 {
             rows.floor()
@@ -325,8 +324,14 @@ pub fn encode_spritesheets(
             rows.floor() + 1.
         };
 
+        let sprites_per_row = if rows == 1. {
+            // clamp sprites per row to the sprite count if it's just 1 row
+            shared_ui.sprites_per_row.min(spritesheet.len() as i32)
+        } else {
+            shared_ui.sprites_per_row
+        };
         let sheet_size = Vec2::new(
-            shared_ui.sprite_size.x * shared_ui.sprites_per_row as f32 + 1.,
+            shared_ui.sprite_size.x * sprites_per_row as f32 + 1.,
             shared_ui.sprite_size.y * rows as f32 + 1.,
         );
 
