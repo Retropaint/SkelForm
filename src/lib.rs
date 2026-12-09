@@ -280,7 +280,8 @@ impl ApplicationHandler for App {
         // repeatedly redraw if any of the following are true
         let is_any_anim_playing = self.shared.sel_tab().armature.is_any_anim_playing();
         let something_being_renamed = self.shared.ui.rename_id != "";
-        if is_any_anim_playing || something_being_renamed {
+        let exporting = self.shared.ui.export_modal;
+        if is_any_anim_playing || something_being_renamed || exporting {
             window.request_redraw();
         }
 
