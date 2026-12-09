@@ -1198,6 +1198,12 @@ pub fn simple_event(
         }
         Events::OpenExportModal => {
             ui.export_modal = true;
+
+            // default to MP4
+            if ui.exporting_video_type == ExportVideoType::None {
+                ui.exporting_video_type = ExportVideoType::Mp4;
+            }
+
             ui.exporting_anims = vec![];
             for _ in &tabs[ui.sel_tab].armature.animations {
                 ui.exporting_anims.push({
