@@ -3201,8 +3201,40 @@ impl ArmatureTab {
 }
 
 #[derive(Default)]
+pub struct CutsceneArmature {
+    pub name: String,
+    pub filename: String,
+    pub pos: Vec2,
+    pub styles: Vec<usize>,
+    pub init_pos: Vec2,
+}
+
+#[derive(Default)]
+pub struct CutsceneCamera {
+    pub pos: Vec2,
+    pub size: Vec2,
+}
+
+#[derive(Default)]
+pub struct CutsceneKeyframe {
+    pub frame: u32,
+    pub actor: String,
+    pub element: String,
+    pub value: f32,
+    pub value_str: String,
+}
+
+#[derive(Default)]
+pub struct Cutscene {
+    pub armatures: Vec<CutsceneArmature>,
+    pub camera: CutsceneCamera,
+    pub keyframes: Vec<CutsceneKeyframe>,
+}
+
+#[derive(Default)]
 pub struct Shared {
     pub tabs: Vec<ArmatureTab>,
+    pub cutscene: Cutscene,
 
     pub input: InputStates,
     pub ui: Ui,
