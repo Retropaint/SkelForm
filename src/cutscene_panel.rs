@@ -18,7 +18,6 @@ pub fn draw(
     config: &Config,
     armature: &Armature,
     selections: &SelectionState,
-    edit_mode: &EditMode,
     shared_ui: &mut crate::Ui,
     camera: &Camera,
 ) {
@@ -57,7 +56,7 @@ pub fn draw(
 
             // New Bone button
             ui.with_layout(Layout::right_to_left(Align::Max), |ui| {
-                let button = ui.skf_button(shared_ui.loc("armature_panel.new_bone_button"));
+                let button = ui.skf_button("Import");
                 if button.clicked() {
                     events.new_bone(-1);
                 }

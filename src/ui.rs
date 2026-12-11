@@ -176,7 +176,7 @@ pub fn draw(
     }
 
     // render certain UI elements only if startup isn't open (performance)
-    if !shared_ui.startup_window {
+    if !shared_ui.cutscene_mode && !shared_ui.startup_window {
         let tab = &tabs[shared_ui.sel_tab];
         camera_bar(context, config, shared_ui, &tab.camera, events);
         render_bar(context, config, shared_ui, events, &tab.armature);
@@ -276,14 +276,14 @@ pub fn draw(
         buffer
     ));
 
-    if tabs.len() > 1 || !config.no_single_tabs {
+    if !shared_ui.cutscene_mode && (tabs.len() > 1 || !config.no_single_tabs) {
         style_once!(armature_panel(
             context, tabs, config, shared_ui, events, input,
         ));
     }
 
     // render keyframe editor if in Animation mode
-    if edit_mode.anim_open {
+    if edit_mode.anim_open || shared_ui.cutscene_mode {
         style_once!(keyframe_editor::draw(
             context,
             shared_ui,
@@ -316,7 +316,6 @@ pub fn draw(
             config,
             &tabs[shared_ui.sel_tab].armature,
             &tabs[shared_ui.sel_tab].selections,
-            edit_mode,
             shared_ui,
             &tabs[shared_ui.sel_tab].camera
         ));
@@ -544,7 +543,7 @@ pub fn draw(
         );
     }
 
-    if tabs[shared_ui.sel_tab].armature.bones.len() > 0 {
+    if !shared_ui.cutscene_mode && tabs[shared_ui.sel_tab].armature.bones.len() > 0 {
         animate_bar(context, shared_ui, edit_mode, events);
     }
 
@@ -1474,10 +1473,17 @@ fn top_panel(
                 shared_ui.feedback_modal = true;
             }
 
-            let button = ui.menu_button(title!("Cutscene"), |_| {});
-            if button.response.clicked() {
-                shared_ui.cutscene_mode = !shared_ui.cutscene_mode
-            };
+            ui.menu_button(title!("Cutscene"), |ui| {
+                ui.set_width(90.);
+                if top_bar_button(ui, "New", None, &mut offset, config, true, shared_ui).clicked() {
+                    shared_ui.cutscene_mode = !shared_ui.cutscene_mode;
+                }
+                if top_bar_button(ui, "Import", None, &mut offset, config, true, shared_ui)
+                    .clicked()
+                {
+                    shared_ui.cutscene_mode = !shared_ui.cutscene_mode;
+                }
+            });
 
             // warnings
             ui.horizontal(|ui| {
