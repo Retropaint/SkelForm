@@ -2114,7 +2114,7 @@ pub fn world_vert(mut vert: Vertex, camera: &Camera, aspect_ratio: f32, pivot: V
     vert
 }
 
-fn draw_gridline(
+pub fn draw_gridline(
     render_pass: &mut RenderPass,
     renderer: &mut Renderer,
     camera: &Camera,

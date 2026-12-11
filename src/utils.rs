@@ -1844,7 +1844,7 @@ pub fn newer_version(mut v1: String, mut v2: String) -> bool {
 pub fn render_armature(
     queue: &Queue,
     render_pass: &mut wgpu::RenderPass,
-    tab: &mut ArmatureTab,
+    tab: &ArmatureTab,
     camera: &Camera,
     config: &Config,
     opacity: f32,
@@ -1882,5 +1882,4 @@ pub fn render_armature(
         &mut buffer,
         &mut vec![],
     );
-    tab.bone_buffer = buffer;
 }

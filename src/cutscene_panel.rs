@@ -112,6 +112,13 @@ pub fn draw_hierarchy(
     let mut def_line_col = config.colors.dark_accent;
     def_line_col += Color::new(20, 20, 20, 0);
 
+    // camera button
+    let mut selected_col = config.colors.dark_accent;
+    let mut cursor = egui::CursorIcon::PointingHand;
+    let button = egui::Frame::new()
+        .fill(selected_col.into())
+        .show(ui, |ui| ui.label("Camera"));
+
     for a in 0..cutscene.armatures.len() {
         let mut selected_col = config.colors.dark_accent;
         let mut cursor = egui::CursorIcon::PointingHand;

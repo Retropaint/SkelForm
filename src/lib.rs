@@ -58,6 +58,7 @@ pub mod atlas_modal;
 pub mod backwards_compat;
 pub mod bone_panel;
 pub mod cutscene_panel;
+pub mod cutscene_renderer;
 pub mod editor;
 pub mod export_modal;
 pub mod file_reader;
@@ -1033,7 +1034,18 @@ impl BackendRenderer {
             );
         }
 
-        if !shared.ui.cutscene_mode {
+        if shared.ui.cutscene_mode {
+            shared.cutscene.editor_camera.window = shared.tabs[shared.ui.sel_tab].camera.window;
+            cutscene_renderer::render(
+                &mut shared.renderer,
+                &shared.cutscene,
+                &shared.cutscene.editor_camera,
+                &shared.config,
+                &self.gpu.queue,
+                render_pass,
+                &shared.tabs,
+            );
+        } else {
             self.render_other_armatures(0, shared.ui.sel_tab, render_pass, shared);
             // core rendering logic handled in renderer.rs
             renderer::render(
@@ -1048,14 +1060,6 @@ impl BackendRenderer {
                 &mut shared.events,
             );
             self.render_other_armatures(shared.ui.sel_tab, shared.tabs.len(), render_pass, shared);
-        } else {
-            let queue = &self.gpu.queue;
-            for a in 0..shared.cutscene.armatures.len() {
-                let tab = &mut shared.tabs[shared.cutscene.armatures[a].arm_idx];
-                shared.cutscene.editor_camera.window = tab.camera.window;
-                let camera = &shared.cutscene.editor_camera;
-                utils::render_armature(queue, render_pass, tab, camera, &shared.config, 1.);
-            }
         }
     }
 
