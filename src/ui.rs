@@ -298,16 +298,18 @@ pub fn draw(
     }
 
     // render armature window
-    style_once!(armature_window::draw(
-        context,
-        events,
-        config,
-        &tabs[shared_ui.sel_tab].armature,
-        &tabs[shared_ui.sel_tab].selections,
-        edit_mode,
-        shared_ui,
-        &tabs[shared_ui.sel_tab].camera
-    ));
+    if !shared_ui.cutscene_mode {
+        style_once!(armature_window::draw(
+            context,
+            events,
+            config,
+            &tabs[shared_ui.sel_tab].armature,
+            &tabs[shared_ui.sel_tab].selections,
+            edit_mode,
+            shared_ui,
+            &tabs[shared_ui.sel_tab].camera
+        ));
+    }
 
     // get current properties of selected bone, including animations
     let selected_bone = if let Some(bone) = tabs[shared_ui.sel_tab]
@@ -1460,6 +1462,11 @@ fn top_panel(
             if button.response.clicked() {
                 shared_ui.feedback_modal = true;
             }
+
+            let button = ui.menu_button(title!("Cutscene"), |_| {});
+            if button.response.clicked() {
+                shared_ui.cutscene_mode = !shared_ui.cutscene_mode
+            };
 
             // warnings
             ui.horizontal(|ui| {

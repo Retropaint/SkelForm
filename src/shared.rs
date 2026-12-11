@@ -768,6 +768,8 @@ pub struct Ui {
 
     pub anim_transitions: bool,
     pub sel_tab: usize,
+
+    pub cutscene_mode: bool,
 }
 
 #[derive(serde::Deserialize, serde::Serialize, Default, PartialEq, Eq, Debug, Clone)]
