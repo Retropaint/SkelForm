@@ -309,6 +309,17 @@ pub fn draw(
             shared_ui,
             &tabs[shared_ui.sel_tab].camera
         ));
+    } else {
+        style_once!(cutscene_panel::draw(
+            context,
+            events,
+            config,
+            &tabs[shared_ui.sel_tab].armature,
+            &tabs[shared_ui.sel_tab].selections,
+            edit_mode,
+            shared_ui,
+            &tabs[shared_ui.sel_tab].camera
+        ));
     }
 
     // get current properties of selected bone, including animations

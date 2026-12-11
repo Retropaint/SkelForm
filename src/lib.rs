@@ -57,6 +57,7 @@ pub mod armature_window;
 pub mod atlas_modal;
 pub mod backwards_compat;
 pub mod bone_panel;
+pub mod cutscene_panel;
 pub mod editor;
 pub mod export_modal;
 pub mod file_reader;
