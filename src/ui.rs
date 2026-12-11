@@ -1473,17 +1473,27 @@ fn top_panel(
                 shared_ui.feedback_modal = true;
             }
 
-            ui.menu_button(title!("Cutscene"), |ui| {
-                ui.set_width(90.);
-                if top_bar_button(ui, "New", None, &mut offset, config, true, shared_ui).clicked() {
-                    shared_ui.cutscene_mode = !shared_ui.cutscene_mode;
+            // Cutscene / Armature
+            if shared_ui.cutscene_mode {
+                let button = ui.menu_button(title!("Armature"), |ui| ui.close());
+                if button.response.clicked() {
+                    shared_ui.cutscene_mode = false;
                 }
-                if top_bar_button(ui, "Import", None, &mut offset, config, true, shared_ui)
-                    .clicked()
-                {
-                    shared_ui.cutscene_mode = !shared_ui.cutscene_mode;
-                }
-            });
+            } else {
+                ui.menu_button(title!("Cutscene"), |ui| {
+                    ui.set_width(90.);
+                    if top_bar_button(ui, "New", None, &mut offset, config, true, shared_ui)
+                        .clicked()
+                    {
+                        shared_ui.cutscene_mode = !shared_ui.cutscene_mode;
+                    }
+                    if top_bar_button(ui, "Import", None, &mut offset, config, true, shared_ui)
+                        .clicked()
+                    {
+                        shared_ui.cutscene_mode = true;
+                    }
+                });
+            };
 
             // warnings
             ui.horizontal(|ui| {
