@@ -768,8 +768,6 @@ pub struct Ui {
 
     pub anim_transitions: bool,
     pub sel_tab: usize,
-
-    pub cutscene_mode: bool,
 }
 
 #[derive(serde::Deserialize, serde::Serialize, Default, PartialEq, Eq, Debug, Clone)]
@@ -2594,6 +2592,7 @@ pub enum Events {
     EditCutsceneEditorCamera,
     MoveCutsceneArmature,
     SelectCutsceneArmature,
+    ToggleCutsceneMode,
 }
 
 enum_string!(Events);
@@ -3028,6 +3027,12 @@ impl EventState {
         self.values.push(pos.x as f32);
         self.values.push(pos.y as f32);
     }
+
+    pub fn toggle_cutscene_mode(&mut self, toggle: bool) {
+        self.events.push(Events::ToggleCutsceneMode);
+        self.values.push(if toggle { 1. } else { 0. });
+        self.str_values.push("".to_string())
+    }
 }
 
 #[derive(Default, Clone)]
@@ -3250,8 +3255,9 @@ pub struct Cutscene {
     pub keyframes: Vec<CutsceneKeyframe>,
 
     #[serde(skip)]
+    pub open: bool,
+    #[serde(skip)]
     pub editor_camera: Camera,
-
     #[serde(skip)]
     pub sel_arm_idx: usize,
 }

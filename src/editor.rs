@@ -1566,7 +1566,9 @@ pub fn simple_event(
         }
         Events::SelectCutsceneArmature => {
             cutscene.sel_arm_idx = value as usize;
-            println!("{}", value);
+        }
+        Events::ToggleCutsceneMode => {
+            cutscene.open = value == 1.;
         }
         _ => {}
     }

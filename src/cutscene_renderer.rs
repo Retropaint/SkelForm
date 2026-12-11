@@ -15,6 +15,8 @@ pub fn render(
     let camera = &cutscene.editor_camera;
 
     renderer::draw_gridline(render_pass, renderer, camera, config, queue);
+
+    // render armatures
     for a in 0..cutscene.armatures.len() {
         let tab = &tabs[cutscene.armatures[a].arm_idx];
         let pos = cutscene.armatures[a].pos;

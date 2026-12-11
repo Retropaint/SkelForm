@@ -177,7 +177,7 @@ pub fn draw(
     }
 
     // render certain UI elements only if startup isn't open (performance)
-    if !shared_ui.cutscene_mode && !shared_ui.startup_window {
+    if !cutscene.open && !shared_ui.startup_window {
         let tab = &tabs[shared_ui.sel_tab];
         camera_bar(context, config, shared_ui, &tab.camera, events);
         render_bar(context, config, shared_ui, events, &tab.armature);
@@ -274,17 +274,18 @@ pub fn draw(
         &tabs[shared_ui.sel_tab].armature,
         &tabs[shared_ui.sel_tab].camera,
         edit_mode,
-        buffer
+        buffer,
+        cutscene
     ));
 
-    if !shared_ui.cutscene_mode && (tabs.len() > 1 || !config.no_single_tabs) {
+    if !cutscene.open && (tabs.len() > 1 || !config.no_single_tabs) {
         style_once!(armature_panel(
             context, tabs, config, shared_ui, events, input,
         ));
     }
 
     // render keyframe editor if in Animation mode
-    if edit_mode.anim_open || shared_ui.cutscene_mode {
+    if edit_mode.anim_open || cutscene.open {
         style_once!(keyframe_editor::draw(
             context,
             shared_ui,
@@ -299,7 +300,7 @@ pub fn draw(
     }
 
     // render armature window
-    if !shared_ui.cutscene_mode {
+    if !cutscene.open {
         style_once!(armature_window::draw(
             context,
             events,
@@ -544,7 +545,7 @@ pub fn draw(
         );
     }
 
-    if !shared_ui.cutscene_mode && tabs[shared_ui.sel_tab].armature.bones.len() > 0 {
+    if !cutscene.open && tabs[shared_ui.sel_tab].armature.bones.len() > 0 {
         animate_bar(context, shared_ui, edit_mode, events);
     }
 
@@ -1384,6 +1385,7 @@ fn top_panel(
     camera: &Camera,
     edit_mode: &EditMode,
     copy_buffer: &CopyBuffer,
+    cutscene: &Cutscene,
 ) {
     let panel = egui::TopBottomPanel::top("top_bar").frame(egui::Frame {
         fill: config.colors.main.into(),
@@ -1475,10 +1477,10 @@ fn top_panel(
             }
 
             // Cutscene / Armature
-            if shared_ui.cutscene_mode {
+            if cutscene.open {
                 let button = ui.menu_button(title!("Armature"), |ui| ui.close());
                 if button.response.clicked() {
-                    shared_ui.cutscene_mode = false;
+                    events.toggle_cutscene_mode(false);
                 }
             } else {
                 ui.menu_button(title!("Cutscene"), |ui| {
@@ -1486,12 +1488,12 @@ fn top_panel(
                     if top_bar_button(ui, "New", None, &mut offset, config, true, shared_ui)
                         .clicked()
                     {
-                        shared_ui.cutscene_mode = !shared_ui.cutscene_mode;
+                        events.toggle_cutscene_mode(true);
                     }
                     if top_bar_button(ui, "Import", None, &mut offset, config, true, shared_ui)
                         .clicked()
                     {
-                        shared_ui.cutscene_mode = true;
+                        events.toggle_cutscene_mode(true);
                     }
                 });
             };
