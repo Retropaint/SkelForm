@@ -650,10 +650,14 @@ pub fn simple_event(
             tabs[ui.sel_tab].sel_bone_mut().unwrap().effects_folded = value == 1.
         }
         Events::CamZoomScroll => {
-            let old_zoom = tabs[ui.sel_tab].camera.zoom;
-            tabs[ui.sel_tab].camera.zoom =
-                MIN_ZOOM.max(tabs[ui.sel_tab].camera.zoom - input.scroll_delta);
-            move_camera_with_zoom(&mut tabs[ui.sel_tab].camera, input, old_zoom);
+            let camera = if !cutscene.open {
+                &mut tabs[ui.sel_tab].camera
+            } else {
+                &mut cutscene.editor_camera
+            };
+            let old_zoom = camera.zoom;
+            camera.zoom = MIN_ZOOM.max(camera.zoom - input.scroll_delta);
+            move_camera_with_zoom(camera, input, old_zoom);
         }
         Events::ToggleAnimPanelOpen => {
             edit_mode.anim_open = value == 1.;
