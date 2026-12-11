@@ -417,6 +417,7 @@ impl ApplicationHandler for App {
                     &s.tabs,
                     &s.copy_buffer,
                     &s.renderer.temp_arm.bones,
+                    &s.cutscene,
                 );
 
                 // backend egui stuff
@@ -1032,17 +1033,29 @@ impl BackendRenderer {
             );
         }
 
-        self.render_other_armatures(0, shared.ui.sel_tab, render_pass, shared);
-
-        // core rendering logic handled in renderer.rs
-        #[rustfmt::skip]
-        renderer::render(
-            render_pass, &self.gpu.queue, &shared.input, &shared.tabs[shared.ui.sel_tab],
-            &shared.config, &shared.edit_mode, &shared.tabs[shared.ui.sel_tab].selections,
-            &mut shared.renderer, &mut shared.events,
-        );
-
-        self.render_other_armatures(shared.ui.sel_tab, shared.tabs.len(), render_pass, shared);
+        if !shared.ui.cutscene_mode {
+            self.render_other_armatures(0, shared.ui.sel_tab, render_pass, shared);
+            // core rendering logic handled in renderer.rs
+            renderer::render(
+                render_pass,
+                &self.gpu.queue,
+                &shared.input,
+                &shared.tabs[shared.ui.sel_tab],
+                &shared.config,
+                &shared.edit_mode,
+                &shared.tabs[shared.ui.sel_tab].selections,
+                &mut shared.renderer,
+                &mut shared.events,
+            );
+            self.render_other_armatures(shared.ui.sel_tab, shared.tabs.len(), render_pass, shared);
+        } else {
+            for a in 0..shared.cutscene.armatures.len() {
+                let tab = &mut shared.tabs[shared.cutscene.armatures[a].arm_idx];
+                shared.cutscene.editor_camera.window = tab.camera.window;
+                let camera = &shared.cutscene.editor_camera;
+                self.render_armature(render_pass, tab, camera, &shared.config, 1.);
+            }
+        }
     }
 
     // Renders all armatures from a min and max range.
@@ -1059,7 +1072,8 @@ impl BackendRenderer {
                 continue;
             }
             let tab = &mut shared.tabs[t];
-            self.render_armature(render_pass, tab, &camera, &shared.config);
+            let opacity = &tab.armature.tab_opacity;
+            self.render_armature(render_pass, tab, &camera, &shared.config, *opacity);
         }
     }
 
@@ -1071,6 +1085,7 @@ impl BackendRenderer {
         tab: &mut ArmatureTab,
         camera: &Camera,
         config: &Config,
+        opacity: f32,
     ) {
         let mut buffer = tab.bone_buffer.clone();
         buffer.dirty = true;
@@ -1091,7 +1106,7 @@ impl BackendRenderer {
         );
         let sel = &tab.selections;
         let armature = &tab.armature;
-        let tint = TintColor::new(1., 1., 1., tab.armature.tab_opacity);
+        let tint = TintColor::new(1., 1., 1., opacity);
         renderer::setup_world_verts(&mut new_arm, armature, &camera, &config, sel, &vec![], tint);
 
         new_arm.bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));

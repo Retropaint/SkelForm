@@ -33,6 +33,7 @@ pub fn draw(
     tabs: &Vec<ArmatureTab>,
     copy_buffer: &CopyBuffer,
     temp_bones: &Vec<Bone>,
+    cutscene: &Cutscene,
 ) {
     shared_ui.context_menu.keep = false;
 
@@ -314,7 +315,7 @@ pub fn draw(
             context,
             events,
             config,
-            &tabs[shared_ui.sel_tab].armature,
+            &cutscene,
             &tabs[shared_ui.sel_tab].selections,
             shared_ui,
             &tabs[shared_ui.sel_tab].camera

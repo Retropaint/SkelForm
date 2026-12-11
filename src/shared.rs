@@ -380,7 +380,7 @@ impl std::ops::Mul for TintColor {
     }
 }
 
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub struct Camera {
     pub pos: Vec2,
     pub zoom: f32,
@@ -3207,12 +3207,14 @@ pub struct CutsceneArmature {
     pub pos: Vec2,
     pub styles: Vec<usize>,
     pub init_pos: Vec2,
+    pub arm_idx: usize,
 }
 
 #[derive(Default)]
 pub struct CutsceneCamera {
     pub pos: Vec2,
     pub size: Vec2,
+    pub zoom: f32,
 }
 
 #[derive(Default)]
@@ -3228,6 +3230,7 @@ pub struct CutsceneKeyframe {
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
     pub camera: CutsceneCamera,
+    pub editor_camera: Camera,
     pub keyframes: Vec<CutsceneKeyframe>,
 }
 
