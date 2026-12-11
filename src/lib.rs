@@ -1049,11 +1049,12 @@ impl BackendRenderer {
             );
             self.render_other_armatures(shared.ui.sel_tab, shared.tabs.len(), render_pass, shared);
         } else {
+            let queue = &self.gpu.queue;
             for a in 0..shared.cutscene.armatures.len() {
                 let tab = &mut shared.tabs[shared.cutscene.armatures[a].arm_idx];
                 shared.cutscene.editor_camera.window = tab.camera.window;
                 let camera = &shared.cutscene.editor_camera;
-                self.render_armature(render_pass, tab, camera, &shared.config, 1.);
+                utils::render_armature(queue, render_pass, tab, camera, &shared.config, 1.);
             }
         }
     }
@@ -1067,60 +1068,15 @@ impl BackendRenderer {
         shared: &mut shared::Shared,
     ) {
         let camera = shared.sel_tab().camera.clone();
+        let queue = &self.gpu.queue;
         for t in min..max {
             if t == shared.ui.sel_tab || shared.tabs[t].armature.tab_opacity == 0. {
                 continue;
             }
             let tab = &mut shared.tabs[t];
             let opacity = &tab.armature.tab_opacity;
-            self.render_armature(render_pass, tab, &camera, &shared.config, *opacity);
+            utils::render_armature(queue, render_pass, tab, &camera, &shared.config, *opacity);
         }
-    }
-
-    // Basic armature rendering.
-    // Used for rendering armatures from tabs other than the selected one.
-    fn render_armature(
-        &self,
-        render_pass: &mut wgpu::RenderPass,
-        tab: &mut ArmatureTab,
-        camera: &Camera,
-        config: &Config,
-        opacity: f32,
-    ) {
-        let mut buffer = tab.bone_buffer.clone();
-        buffer.dirty = true;
-        let mut new_arm = Armature {
-            bones: tab.armature.bones.clone(),
-            animated_bones: Some(tab.armature.bones.clone()),
-            ..Default::default()
-        };
-
-        for bone in new_arm.animated_bones.as_mut().unwrap() {
-            if bone.parent_id == -1 {
-                bone.pos += tab.armature.tab_pos;
-            }
-        }
-        renderer::construction(
-            &mut new_arm.bones,
-            &new_arm.animated_bones.as_ref().unwrap(),
-        );
-        let sel = &tab.selections;
-        let armature = &tab.armature;
-        let tint = TintColor::new(1., 1., 1., opacity);
-        renderer::setup_world_verts(&mut new_arm, armature, &camera, &config, sel, &vec![], tint);
-
-        new_arm.bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));
-        draw_armature(
-            &new_arm,
-            &tab.armature,
-            false,
-            &tab.selections,
-            &self.gpu.queue,
-            render_pass,
-            &mut buffer,
-            &mut vec![],
-        );
-        tab.bone_buffer = buffer;
     }
 
     // processes style to export, if appropriate
