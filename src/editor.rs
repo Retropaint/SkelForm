@@ -18,6 +18,7 @@ pub fn iterate_events(
     copy_buffer: &mut CopyBuffer,
     ui: &mut crate::Ui,
     renderer: &mut crate::Renderer,
+    cutscene: &mut Cutscene,
 ) {
     let mut last_event = Events::None;
     let event = events.events[0].clone();
@@ -65,7 +66,18 @@ pub fn iterate_events(
         _ => {}
     }
 
-    if event == Events::SetTabPos {
+    if event == Events::MoveCutsceneArmature {
+        if cutscene.sel_arm() != None {
+            cutscene.sel_arm_mut().unwrap().pos = Vec2::new(events.values[0], events.values[1]);
+        }
+        events.events.remove(0);
+        events.values.drain(0..=1);
+    } else if event == Events::EditCutsceneEditorCamera {
+        cutscene.editor_camera.pos = Vec2::new(events.values[0], events.values[1]);
+        cutscene.editor_camera.zoom = MIN_ZOOM.max(events.values[2]);
+        events.events.remove(0);
+        events.values.drain(0..=2);
+    } else if event == Events::SetTabPos {
         tabs[events.values[0] as usize].armature.tab_pos =
             Vec2::new(events.values[1], events.values[2]);
         events.events.remove(0);
@@ -506,8 +518,8 @@ pub fn iterate_events(
         let str_value = events.str_values[0].clone().to_string();
         #[rustfmt::skip]
         editor::simple_event(
-            event, value, str_value, &input, edit_mode,
-            tabs, psd_armature, copy_buffer, ui, renderer, config
+            event, value, str_value, &input, edit_mode, tabs, psd_armature,
+            copy_buffer, ui, renderer, config, cutscene
         );
 
         events.events.remove(0);
@@ -529,6 +541,7 @@ pub fn simple_event(
     ui: &mut crate::Ui,
     renderer: &mut crate::Renderer,
     config: &mut crate::Config,
+    cutscene: &mut crate::Cutscene,
 ) {
     match event {
         Events::CamZoomIn => {
@@ -1550,6 +1563,10 @@ pub fn simple_event(
                 switch_to_armature(ui.sel_tab - 1, tabs, ui, &config, true);
             }
             ui.changed_window_name = false;
+        }
+        Events::SelectCutsceneArmature => {
+            cutscene.sel_arm_idx = value as usize;
+            println!("{}", value);
         }
         _ => {}
     }
@@ -2583,7 +2600,8 @@ pub fn set_buffers_dirty(renderer: &mut Renderer, event: &crate::Events) {
         | E::SelectBone
         | E::SwitchToArmature
         | E::RemoveTab
-        | E::MoveTab => {
+        | E::MoveTab
+        | E::EditCutsceneEditorCamera => {
             renderer.gridline_buffer.dirty = true;
         }
         _ => {}

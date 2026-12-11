@@ -535,8 +535,8 @@ impl ApplicationHandler for App {
                     let s = &mut self.shared;
                     #[rustfmt::skip]
                     editor::iterate_events(
-                        &s.input, &mut s.config, &mut s.events, &mut s.edit_mode,
-                        &mut s.tabs, &mut s.psd_armature, &mut s.copy_buffer, &mut s.ui, &mut s.renderer
+                        &s.input, &mut s.config, &mut s.events, &mut s.edit_mode, &mut s.tabs, &mut s.psd_armature,
+                        &mut s.copy_buffer, &mut s.ui, &mut s.renderer, &mut s.cutscene
                     );
                 }
 
@@ -1039,11 +1039,12 @@ impl BackendRenderer {
             cutscene_renderer::render(
                 &mut shared.renderer,
                 &shared.cutscene,
-                &shared.cutscene.editor_camera,
                 &shared.config,
                 &self.gpu.queue,
                 render_pass,
                 &shared.tabs,
+                &shared.input,
+                &mut shared.events,
             );
         } else {
             self.render_other_armatures(0, shared.ui.sel_tab, render_pass, shared);
@@ -1079,7 +1080,15 @@ impl BackendRenderer {
             }
             let tab = &mut shared.tabs[t];
             let opacity = &tab.armature.tab_opacity;
-            utils::render_armature(queue, render_pass, tab, &camera, &shared.config, *opacity);
+            utils::render_armature(
+                queue,
+                render_pass,
+                tab,
+                &camera,
+                &shared.config,
+                *opacity,
+                tab.armature.tab_pos,
+            );
         }
     }
 

@@ -125,7 +125,12 @@ pub fn draw_hierarchy(
 
         let button = egui::Frame::new()
             .fill(selected_col.into())
-            .show(ui, |ui| ui.label(&cutscene.armatures[a].name));
+            .show(ui, |ui| ui.label(&cutscene.armatures[a].name))
+            .response
+            .interact(egui::Sense::click());
+        if button.clicked() {
+            events.select_cutscene_armature(a);
+        }
     }
 }
 

@@ -380,7 +380,7 @@ impl std::ops::Mul for TintColor {
     }
 }
 
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq)]
 pub struct Camera {
     pub pos: Vec2,
     pub zoom: f32,
@@ -2591,6 +2591,9 @@ pub enum Events {
     LoadFile,
     SetTabOpacity,
     SetTabPos,
+    EditCutsceneEditorCamera,
+    MoveCutsceneArmature,
+    SelectCutsceneArmature,
 }
 
 enum_string!(Events);
@@ -2716,6 +2719,7 @@ impl EventState {
     event_with_value!(set_armature_split, Events::SetArmatureSplit, value, f32);
     event_with_value!(switch_to_armature, Events::SwitchToArmature, value, usize);
     #[rustfmt::skip]    event_with_value!(remove_tab, Events::RemoveTab, idx, usize);
+    #[rustfmt::skip]    event_with_value!(select_cutscene_armature, Events::SelectCutsceneArmature, idx, usize);
 
     pub fn open_modal(&mut self, loc_headline: &str, forced: bool) {
         self.events.push(Events::OpenModal);
@@ -3011,6 +3015,19 @@ impl EventState {
         self.values.push(pos.x as f32);
         self.values.push(pos.y as f32);
     }
+
+    pub fn edit_cutscene_editor_camera(&mut self, pos: Vec2, zoom: f32) {
+        self.events.push(Events::EditCutsceneEditorCamera);
+        self.values.push(pos.x as f32);
+        self.values.push(pos.y as f32);
+        self.values.push(zoom as f32);
+    }
+
+    pub fn move_cutscene_armature(&mut self, pos: Vec2) {
+        self.events.push(Events::MoveCutsceneArmature);
+        self.values.push(pos.x as f32);
+        self.values.push(pos.y as f32);
+    }
 }
 
 #[derive(Default, Clone)]
@@ -3200,7 +3217,7 @@ impl ArmatureTab {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 pub struct CutsceneArmature {
     pub name: String,
     pub filename: String,
@@ -3210,14 +3227,14 @@ pub struct CutsceneArmature {
     pub arm_idx: usize,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 pub struct CutsceneCamera {
     pub pos: Vec2,
     pub size: Vec2,
     pub zoom: f32,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 pub struct CutsceneKeyframe {
     pub frame: u32,
     pub actor: String,
@@ -3226,12 +3243,33 @@ pub struct CutsceneKeyframe {
     pub value_str: String,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
     pub camera: CutsceneCamera,
-    pub editor_camera: Camera,
     pub keyframes: Vec<CutsceneKeyframe>,
+
+    #[serde(skip)]
+    pub editor_camera: Camera,
+
+    #[serde(skip)]
+    pub sel_arm_idx: usize,
+}
+
+impl Cutscene {
+    pub fn sel_arm(&self) -> Option<&CutsceneArmature> {
+        if self.sel_arm_idx == usize::MAX {
+            return None;
+        }
+        Some(&self.armatures[self.sel_arm_idx])
+    }
+
+    pub fn sel_arm_mut(&mut self) -> Option<&mut CutsceneArmature> {
+        if self.sel_arm_idx == usize::MAX {
+            return None;
+        }
+        Some(&mut self.armatures[self.sel_arm_idx])
+    }
 }
 
 #[derive(Default)]

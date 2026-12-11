@@ -5,16 +5,31 @@ use crate::*;
 pub fn render(
     renderer: &mut Renderer,
     cutscene: &Cutscene,
-    camera: &Camera,
     config: &Config,
     queue: &Queue,
     render_pass: &mut RenderPass,
     tabs: &Vec<ArmatureTab>,
+    input: &InputStates,
+    events: &mut EventState,
 ) {
+    let camera = &cutscene.editor_camera;
+
     renderer::draw_gridline(render_pass, renderer, camera, config, queue);
     for a in 0..cutscene.armatures.len() {
         let tab = &tabs[cutscene.armatures[a].arm_idx];
-        let camera = &cutscene.editor_camera;
-        utils::render_armature(queue, render_pass, tab, camera, &config, 1.);
+        let pos = cutscene.armatures[a].pos;
+        utils::render_armature(queue, render_pass, tab, camera, &config, 1., pos);
+    }
+
+    // move camera
+    if input.right_down && !input.mouse_pressed_on_ui {
+        let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
+        events.edit_cutscene_editor_camera(camera.pos + vel, camera.zoom);
+    }
+
+    // move armature
+    if input.left_down && cutscene.sel_arm() != None {
+        let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
+        events.move_cutscene_armature(cutscene.sel_arm().unwrap().pos - vel);
     }
 }

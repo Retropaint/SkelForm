@@ -1848,6 +1848,7 @@ pub fn render_armature(
     camera: &Camera,
     config: &Config,
     opacity: f32,
+    offset: Vec2,
 ) {
     let mut buffer = tab.bone_buffer.clone();
     buffer.dirty = true;
@@ -1859,7 +1860,7 @@ pub fn render_armature(
 
     for bone in new_arm.animated_bones.as_mut().unwrap() {
         if bone.parent_id == -1 {
-            bone.pos += tab.armature.tab_pos;
+            bone.pos += offset;
         }
     }
     renderer::construction(
