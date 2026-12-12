@@ -1372,6 +1372,11 @@ fn context_menu_content(
                 }
             })
         });
+    } else if element_id == "scenearm" {
+        if ui.context_button("Duplicate", config).clicked() {
+            events.duplicate_scene_arm(split[1].parse().unwrap());
+            shared_ui.context_menu.close();
+        }
     }
 }
 

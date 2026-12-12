@@ -2594,6 +2594,7 @@ pub enum Events {
     MoveCutsceneArmature,
     SelectCutsceneArmature,
     ToggleCutsceneMode,
+    DuplicateSceneArmature,
 }
 
 enum_string!(Events);
@@ -2720,6 +2721,7 @@ impl EventState {
     event_with_value!(switch_to_armature, Events::SwitchToArmature, value, usize);
     #[rustfmt::skip]    event_with_value!(remove_tab, Events::RemoveTab, idx, usize);
     #[rustfmt::skip]    event_with_value!(select_cutscene_armature, Events::SelectCutsceneArmature, idx, usize);
+    #[rustfmt::skip]    event_with_value!(duplicate_scene_arm, Events::DuplicateSceneArmature, idx, usize);
 
     pub fn open_modal(&mut self, loc_headline: &str, forced: bool) {
         self.events.push(Events::OpenModal);
@@ -3223,7 +3225,7 @@ impl ArmatureTab {
     }
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
+#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq, Clone)]
 pub struct CutsceneArmature {
     pub name: String,
     pub filename: String,

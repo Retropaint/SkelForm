@@ -1574,6 +1574,11 @@ pub fn simple_event(
         Events::ToggleCutsceneMode => {
             cutscene.open = value == 1.;
         }
+        Events::DuplicateSceneArmature => {
+            cutscene
+                .armatures
+                .push(cutscene.armatures[value as usize].clone());
+        }
         _ => {}
     }
 }

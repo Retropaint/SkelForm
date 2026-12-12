@@ -107,7 +107,6 @@ pub fn draw_hierarchy(
     config: &Config,
     events: &mut EventState,
 ) {
-    let on_frame = shared_ui.pointer_on_armature;
     ui.set_min_width(ui.available_width());
     let mut def_line_col = config.colors.dark_accent;
     def_line_col += Color::new(20, 20, 20, 0);
@@ -145,6 +144,9 @@ pub fn draw_hierarchy(
         }
         if button.clicked() {
             events.select_cutscene_armature(a);
+        }
+        if button.secondary_clicked() {
+            shared_ui.context_menu.show(&format!("scenearm_{}", a));
         }
     }
 
