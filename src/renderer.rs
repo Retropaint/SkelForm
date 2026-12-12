@@ -306,12 +306,12 @@ pub fn render(
         #[rustfmt::skip]
         draw_armature(
             &prev_arm, &tab.armature, edit_mode.showing_mesh, &sel, queue, render_pass,
-            &mut renderer.prev_onion_buffer, &mut renderer.visible_prev_onion_ids
+            &mut renderer.prev_onion_buffer, &mut renderer.visible_prev_onion_ids, true
         );
         #[rustfmt::skip]
         draw_armature(
             &next_arm, &tab.armature, edit_mode.showing_mesh, &sel, queue, render_pass,
-            &mut renderer.next_onion_buffer, &mut renderer.visible_next_onion_ids
+            &mut renderer.next_onion_buffer, &mut renderer.visible_next_onion_ids, true
         );
     }
 
@@ -320,7 +320,7 @@ pub fn render(
         #[rustfmt::skip]
         draw_armature(
             &renderer.temp_arm, &tab.armature, edit_mode.showing_mesh, &sel, queue, render_pass,
-            &mut renderer.bone_buffer, &mut renderer.visible_bone_ids
+            &mut renderer.bone_buffer, &mut renderer.visible_bone_ids, true
         );
     }
 
@@ -723,10 +723,11 @@ pub fn draw_armature(
     sel: &SelectionState,
     queue: &wgpu::Queue,
     render_pass: &mut RenderPass,
-    buffer: &mut RenderBuffer,
+    buffer: &RenderBuffer,
     bone_ids_to_draw: &mut Vec<i32>,
+    force_redraw: bool,
 ) {
-    if !buffer.dirty {
+    if !buffer.dirty && !force_redraw {
         let mut curr_indices = 0;
         for bone_id in bone_ids_to_draw {
             let tex = src_arm.anim_tex_of(*bone_id);
@@ -780,7 +781,6 @@ pub fn draw_armature(
         draw(&buffer, render_pass, curr_indices, indices_end);
         curr_indices += bone.indices.len();
     }
-    buffer.dirty = false;
 }
 
 pub fn world_camera(camera: &Camera, config: &Config) -> Camera {
@@ -908,8 +908,17 @@ pub fn render_screenshot(
     let mut visible_bone_ids = vec![];
     let mut buffer = renderer.bone_buffer.clone();
     buffer.dirty = true;
-    #[rustfmt::skip]
-    draw_armature(&temp_arm, armature, false, &sel, queue, render_pass, &mut buffer, &mut visible_bone_ids);
+    draw_armature(
+        &temp_arm,
+        armature,
+        false,
+        &sel,
+        queue,
+        render_pass,
+        &mut buffer,
+        &mut visible_bone_ids,
+        true,
+    );
 }
 
 pub fn construction(bones: &mut Vec<Bone>, og_bones: &Vec<Bone>) {

@@ -1850,8 +1850,6 @@ pub fn render_armature(
     opacity: f32,
     offset: Vec2,
 ) {
-    let mut buffer = tab.bone_buffer.clone();
-    buffer.dirty = true;
     let mut new_arm = Armature {
         bones: tab.armature.bones.clone(),
         animated_bones: Some(tab.armature.bones.clone()),
@@ -1880,7 +1878,8 @@ pub fn render_armature(
         &tab.selections,
         &queue,
         render_pass,
-        &mut buffer,
+        &tab.bone_buffer,
         &mut vec![],
+        true,
     );
 }
