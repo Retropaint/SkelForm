@@ -114,24 +114,19 @@ pub fn draw_hierarchy(
     let mut hovering = false;
 
     // camera button
-    let button = panel_button(
-        shared_ui.hovering_scene_arm == -2,
-        cutscene.sel_arm_idx == usize::MAX,
-        "Camera",
-        config,
-        ui,
-    );
+    let is_hovering = shared_ui.hovering_scene_arm == -2;
+    let is_selected = cutscene.sel_arm_idx == usize::MAX;
+    let button = panel_button(is_hovering, is_selected, "Camera", config, ui);
     if button.hovered() {
         hovering = true;
         shared_ui.hovering_scene_arm = -2;
     }
     if button.clicked() {
-        //events.select_cutscene_armature(a);
+        events.select_cutscene_armature(usize::MAX);
     }
 
     for a in 0..cutscene.armatures.len() {
         let mut selected_col = config.colors.dark_accent;
-
         if shared_ui.hovering_scene_arm == a as i32 {
             selected_col += Color::new(20, 20, 20, 0);
         }
@@ -139,13 +134,11 @@ pub fn draw_hierarchy(
             selected_col += Color::new(20, 20, 20, 0);
         }
 
-        let button = panel_button(
-            shared_ui.hovering_scene_arm == a as i32,
-            cutscene.sel_arm_idx == a,
-            &cutscene.armatures[a].name,
-            config,
-            ui,
-        );
+        // armature button
+        let is_hovering = shared_ui.hovering_scene_arm == a as i32;
+        let is_selected = cutscene.sel_arm_idx == a;
+        let name = &cutscene.armatures[a].name;
+        let button = panel_button(is_hovering, is_selected, name, config, ui);
         if button.hovered() {
             hovering = true;
             shared_ui.hovering_scene_arm = a as i32;
