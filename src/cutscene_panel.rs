@@ -111,27 +111,85 @@ pub fn draw_hierarchy(
     ui.set_min_width(ui.available_width());
     let mut def_line_col = config.colors.dark_accent;
     def_line_col += Color::new(20, 20, 20, 0);
+    let mut hovering = false;
 
     // camera button
-    let mut selected_col = config.colors.dark_accent;
-    let mut cursor = egui::CursorIcon::PointingHand;
-    let button = egui::Frame::new()
-        .fill(selected_col.into())
-        .show(ui, |ui| ui.label("Camera"));
+    let button = panel_button(
+        shared_ui.hovering_scene_arm == -2,
+        cutscene.sel_arm_idx == usize::MAX,
+        "Camera",
+        config,
+        ui,
+    );
+    if button.hovered() {
+        hovering = true;
+        shared_ui.hovering_scene_arm = -2;
+    }
+    if button.clicked() {
+        //events.select_cutscene_armature(a);
+    }
 
     for a in 0..cutscene.armatures.len() {
         let mut selected_col = config.colors.dark_accent;
-        let mut cursor = egui::CursorIcon::PointingHand;
 
-        let button = egui::Frame::new()
-            .fill(selected_col.into())
-            .show(ui, |ui| ui.label(&cutscene.armatures[a].name))
-            .response
-            .interact(egui::Sense::click());
+        if shared_ui.hovering_scene_arm == a as i32 {
+            selected_col += Color::new(20, 20, 20, 0);
+        }
+        if cutscene.sel_arm_idx == a {
+            selected_col += Color::new(20, 20, 20, 0);
+        }
+
+        let button = panel_button(
+            shared_ui.hovering_scene_arm == a as i32,
+            cutscene.sel_arm_idx == a,
+            &cutscene.armatures[a].name,
+            config,
+            ui,
+        );
+        if button.hovered() {
+            hovering = true;
+            shared_ui.hovering_scene_arm = a as i32;
+        }
         if button.clicked() {
             events.select_cutscene_armature(a);
         }
     }
+
+    if !hovering {
+        shared_ui.hovering_scene_arm = -1;
+    }
+}
+
+pub fn panel_button(
+    is_hovering: bool,
+    is_selected: bool,
+    label: &str,
+    config: &Config,
+    ui: &mut egui::Ui,
+) -> egui::Response {
+    let mut selected_col = config.colors.dark_accent;
+    if is_hovering {
+        selected_col += Color::new(20, 20, 20, 0);
+    }
+    if is_selected {
+        selected_col += Color::new(20, 20, 20, 0);
+    }
+
+    let width = ui.available_width();
+
+    egui::Frame::new()
+        .fill(selected_col.into())
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.set_width(width);
+                ui.set_height(21.);
+                ui.add_space(5.);
+                ui.label(label)
+            });
+        })
+        .response
+        .interact(egui::Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 // returns whether this label was clicked on

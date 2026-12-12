@@ -617,6 +617,7 @@ pub struct Ui {
     pub hovering_render_toggle: i32,
     pub hovering_startup_file: i32,
     pub hovering_armature: i32,
+    pub hovering_scene_arm: i32,
 
     // used with renderer's is_hovering_bone to determine whether a
     // bone is being hovered on either the armature window, or renderer
