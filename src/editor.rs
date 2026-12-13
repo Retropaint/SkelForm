@@ -1578,6 +1578,10 @@ pub fn simple_event(
             cutscene
                 .armatures
                 .push(cutscene.armatures[value as usize].clone());
+
+            // reset buffers, so they don't stickA:w
+            cutscene.armatures.last_mut().unwrap().bone_buffer.index = None;
+            cutscene.armatures.last_mut().unwrap().bone_buffer.vertex = None;
         }
         _ => {}
     }

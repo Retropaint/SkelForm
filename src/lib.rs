@@ -885,7 +885,11 @@ impl BackendRenderer {
     }
 
     fn skf_render(&mut self, shared: &mut Shared, render_pass: &mut wgpu::RenderPass) {
-        self.init_buffers_and_bindgroups(&mut shared.renderer, &mut shared.tabs);
+        self.init_buffers_and_bindgroups(
+            &mut shared.renderer,
+            &mut shared.tabs,
+            &mut shared.cutscene,
+        );
         self.check_export(shared);
 
         // import dropped files.
@@ -1088,6 +1092,7 @@ impl BackendRenderer {
                 &shared.config,
                 *opacity,
                 tab.armature.tab_pos,
+                &tab.bone_buffer,
             );
         }
     }
@@ -1203,7 +1208,12 @@ impl BackendRenderer {
         }
     }
 
-    fn init_buffers_and_bindgroups(&self, renderer: &mut Renderer, tabs: &mut Vec<ArmatureTab>) {
+    fn init_buffers_and_bindgroups(
+        &self,
+        renderer: &mut Renderer,
+        tabs: &mut Vec<ArmatureTab>,
+        cutscene: &mut Cutscene,
+    ) {
         let max = 5000;
         if renderer.meshframe_buffer.index == None {
             renderer.bone_buffer.init(&self.gpu.device, max);
@@ -1222,6 +1232,11 @@ impl BackendRenderer {
         for tab in tabs {
             if tab.bone_buffer.index == None {
                 tab.bone_buffer.init(&self.gpu.device, max);
+            }
+        }
+        for arm in &mut cutscene.armatures {
+            if arm.bone_buffer.index == None {
+                arm.bone_buffer.init(&self.gpu.device, max);
             }
         }
         let bytes = include_bytes!("../assets/flow-kite.png");

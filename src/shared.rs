@@ -2368,7 +2368,7 @@ pub struct UndoStates {
     pub temp_actions: Vec<Action>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct RenderBuffer {
     pub vertex: Option<wgpu::Buffer>,
     pub index: Option<wgpu::Buffer>,
@@ -3232,6 +3232,9 @@ pub struct CutsceneArmature {
     pub pos: Vec2,
     pub styles: Vec<usize>,
     pub init_pos: Vec2,
+    #[serde(skip)]
+    pub bone_buffer: RenderBuffer,
+    #[serde(skip)]
     pub arm_idx: usize,
 }
 

@@ -1312,6 +1312,7 @@ pub fn import<R: Read + std::io::Seek>(
         styles: vec![0],
         init_pos: Vec2::new(0., 0.),
         arm_idx: idx,
+        ..Default::default()
     });
 
     shared.events.unselect_all();
@@ -1849,6 +1850,7 @@ pub fn render_armature(
     config: &Config,
     opacity: f32,
     offset: Vec2,
+    buffer: &RenderBuffer,
 ) {
     let mut new_arm = Armature {
         bones: tab.armature.bones.clone(),
@@ -1878,7 +1880,7 @@ pub fn render_armature(
         &tab.selections,
         &queue,
         render_pass,
-        &tab.bone_buffer,
+        &buffer,
         &mut vec![],
         true,
     );

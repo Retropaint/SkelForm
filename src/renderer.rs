@@ -343,7 +343,7 @@ pub fn render(
         let tex = tab.armature.tex_of(bone.id);
         if tab.armature.render_options.textures && tex != None {
             let bind_group = &tab.armature.tex_data(tex.unwrap()).unwrap().bind_group;
-            let sel_bone_buffer = &mut renderer.sel_bone_buffer;
+            let sel_bone_buffer = &renderer.sel_bone_buffer;
             let mut world_verts = bone.world_verts.clone();
             for vert in &mut world_verts {
                 vert.color = Color::new(255, 255, 255, 255);
@@ -404,7 +404,7 @@ pub fn render(
         hovered_vert = on_vert != -1 && !tab.camera.on_ui;
 
         // draw vertex points and lines
-        let buffer = &mut renderer.edit_mesh_buffer;
+        let buffer = &renderer.edit_mesh_buffer;
         setup_render_buffer(buffer, &lines_v, &lines_i, queue);
         draw(buffer, render_pass, 0, lines_i.len());
     }
@@ -462,7 +462,7 @@ pub fn render(
         }
 
         // draw rects
-        setup_render_buffer(&mut renderer.rect_buffer, &verts, &indices, queue);
+        setup_render_buffer(&renderer.rect_buffer, &verts, &indices, queue);
         draw(&renderer.rect_buffer, render_pass, 0, indices.len());
     }
 
@@ -518,7 +518,7 @@ pub fn render(
             add_offseted_indices(&mut indices_p, &mut indices);
             add_offseted_indices(&mut indices_l, &mut indices);
         }
-        setup_render_buffer(&mut renderer.meshframe_buffer, &verts, &indices, queue);
+        setup_render_buffer(&renderer.meshframe_buffer, &verts, &indices, queue);
         draw(&renderer.meshframe_buffer, render_pass, 0, indices.len());
     }
 
@@ -709,7 +709,7 @@ pub fn render(
 
         if *current_edit == EditModes::Rotate {
             render_pass.set_bind_group(0, &renderer.generic_bindgroup, &[]);
-            setup_render_buffer(&mut renderer.ring_buffer, &line_verts, &line_indices, queue);
+            setup_render_buffer(&renderer.ring_buffer, &line_verts, &line_indices, queue);
             let buffer = &mut renderer.ring_buffer;
             draw(buffer, render_pass, 0, line_indices.len());
         }
@@ -906,8 +906,6 @@ pub fn render_screenshot(
         }
     }
     let mut visible_bone_ids = vec![];
-    let mut buffer = renderer.bone_buffer.clone();
-    buffer.dirty = true;
     draw_armature(
         &temp_arm,
         armature,
@@ -915,7 +913,7 @@ pub fn render_screenshot(
         &sel,
         queue,
         render_pass,
-        &mut buffer,
+        &renderer.bone_buffer,
         &mut visible_bone_ids,
         true,
     );
@@ -2196,7 +2194,7 @@ pub fn draw_gridline(
         return;
     }
 
-    setup_render_buffer(&mut renderer.gridline_buffer, &verts, &indices, queue);
+    setup_render_buffer(&renderer.gridline_buffer, &verts, &indices, queue);
     draw(&renderer.gridline_buffer, render_pass, 0, indices.len());
     renderer.gridline_buffer.index_len = indices.len();
     renderer.gridline_buffer.dirty = false;
@@ -2448,7 +2446,7 @@ pub fn draw_kites(
 
     if kite_indices.len() > 0 {
         render_pass.set_bind_group(0, &renderer.flow_kite_bindgroup, &[]);
-        setup_render_buffer(&mut renderer.kite_buffer, &kite_verts, &kite_indices, queue);
+        setup_render_buffer(&renderer.kite_buffer, &kite_verts, &kite_indices, queue);
         draw(&renderer.kite_buffer, render_pass, 0, kite_indices.len());
         renderer.kite_buffer.index_len = kite_indices.len();
         renderer.kite_buffer.dirty = false;
@@ -2547,7 +2545,7 @@ fn transform_ring(
     let (mut verts_scale, mut indices_scale) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, cam.pos, 0., scale_radius);
     verts_rot.extend_from_slice(&mut verts_scale);
     add_offseted_indices(&mut indices_scale, &mut indices_rot);
-    setup_render_buffer(&mut renderer.ring_buffer, &verts_rot, &indices_rot, queue);
+    setup_render_buffer(&renderer.ring_buffer, &verts_rot, &indices_rot, queue);
     draw(&renderer.ring_buffer, render_pass, 0, indices_rot.len());
 
     // setup rot background
