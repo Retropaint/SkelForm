@@ -352,6 +352,8 @@ fn timeline_editor(
         }
 
         ui.vertical(|ui| {
+            let anim = armature.sel_anim(selections).unwrap();
+
             // render top bar background
             let rect = egui::Rect::from_min_size(
                 ui.cursor().left_top(),
@@ -363,19 +365,17 @@ fn timeline_editor(
 
             if shared_ui.lines_x.len() > 0 {
                 draw_top_bar(
-                    ui, width, hitbox, shared_ui, selections, armature, config, events,
+                    ui, width, hitbox, shared_ui, selections, anim, config, events,
                 );
             }
 
             // The options bar has to be at the bottom, but it needs to be created first
             // so that the remaining height can be taken up by timeline graph.
             let timeline = ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
-                draw_bottom_bar(
-                    ui, selections, &config, &armature, shared_ui, events, edit_mode,
-                );
+                draw_bottom_bar(ui, selections, &config, &anim, shared_ui, events, edit_mode);
                 let blh = bones_list_height;
                 draw_timeline_graph(
-                    ui, width, hitbox, shared_ui, config, selections, armature, events, input, blh,
+                    ui, width, hitbox, shared_ui, config, selections, anim, events, input, blh,
                 );
             });
 
@@ -511,7 +511,7 @@ pub fn draw_top_bar(
     hitbox: f32,
     shared_ui: &mut crate::Ui,
     selections: &SelectionState,
-    armature: &Armature,
+    anim: &Animation,
     config: &Config,
     events: &mut EventState,
 ) {
@@ -528,7 +528,7 @@ pub fn draw_top_bar(
             let mut second = -1;
             for (i, x) in shared_ui.lines_x.iter().enumerate() {
                 let pos = Vec2::new(ui.min_rect().left() + x, ui.min_rect().top() + 10.);
-                if i as i32 % armature.sel_anim(&sel).unwrap().fps != 0 {
+                if i as i32 % anim.fps != 0 {
                     continue;
                 }
 
@@ -550,8 +550,8 @@ pub fn draw_top_bar(
 
             let mut last_unique_frame = -1;
             let mut alt = false;
-            for i in 0..armature.sel_anim(&sel).unwrap().keyframes.len() {
-                let frame = armature.sel_anim(&sel).unwrap().keyframes[i].frame;
+            for i in 0..anim.keyframes.len() {
+                let frame = anim.keyframes[i].frame;
                 if frame == last_unique_frame {
                     continue;
                 }
@@ -583,13 +583,13 @@ pub fn draw_top_bar(
                     ui.allocate_rect(rect, egui::Sense::click_and_drag());
                 let mut diamond_size = 5.;
 
-                // enlarge diamond if all of its keyframes are selected
-                let keyframes = &armature.sel_anim(&sel).unwrap().keyframes;
                 // used to determine if 'cmd' should be held when selecting
                 // this diamond
                 let mut is_selected = false;
+
                 if shared_ui.selected_keyframes.len() > 0 {
-                    let this_keyframes: Vec<&Keyframe> = keyframes
+                    let this_keyframes: Vec<&Keyframe> = anim
+                        .keyframes
                         .iter()
                         .filter(|kf| kf.frame == last_unique_frame)
                         .collect();
@@ -623,7 +623,7 @@ pub fn draw_top_bar(
                 if response.secondary_clicked() {
                     events.select_anim_frame(frame as usize, true, is_selected);
                     shared_ui.last_selected = "keyframe".to_string();
-                    let kf = &armature.sel_anim(&sel).unwrap().keyframes[i];
+                    let kf = &anim.keyframes[i];
                     let el = &(kf.element.clone() as usize);
                     let context_id =
                         &format!("keyframe_{}_{}_{}_{}", el, &kf.bone_id, &kf.frame, &i);
@@ -666,7 +666,6 @@ pub fn draw_top_bar(
                     continue;
                 }
 
-                let anim = armature.sel_anim(&sel).unwrap().clone();
                 shared_ui.cursor_icon = egui::CursorIcon::Grabbing;
 
                 // remove keyframe if dragged out
@@ -696,7 +695,7 @@ pub fn draw_timeline_graph(
     shared_ui: &mut crate::Ui,
     config: &Config,
     selections: &SelectionState,
-    armature: &Armature,
+    anim: &Animation,
     events: &mut EventState,
     input: &InputStates,
     bone_list_height: f32,
@@ -733,14 +732,13 @@ pub fn draw_timeline_graph(
                 setup_frame_lines(ui, shared_ui, hitbox);
 
                 if shared_ui.anim_transitions {
-                    let anim = armature.sel_anim(&selections).unwrap();
                     draw_transitions(
                         ui, anim, shared_ui, config, events, input, selections, height,
                     );
                 } else {
                     ui.set_height(ui.available_height().max(bone_list_height));
                     draw_frame_lines(
-                        ui, shared_ui, armature, config, input, selections, events, hitbox, cursor,
+                        ui, shared_ui, anim, config, input, selections, events, hitbox, cursor,
                     );
                 }
             });
@@ -833,7 +831,7 @@ pub fn draw_bottom_bar(
     ui: &mut egui::Ui,
     selections: &SelectionState,
     config: &Config,
-    armature: &Armature,
+    anim: &Animation,
     shared_ui: &mut crate::Ui,
     events: &mut EventState,
     edit_mode: &EditMode,
@@ -850,7 +848,7 @@ pub fn draw_bottom_bar(
             );
 
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-                let play_str = if armature.sel_anim(&sel).unwrap().elapsed != None {
+                let play_str = if anim.elapsed != None {
                     &shared_ui.loc("keyframe_editor.pause")
                 } else {
                     &shared_ui.loc("keyframe_editor.play")
@@ -862,7 +860,7 @@ pub fn draw_bottom_bar(
                     .corner_radius(0.);
 
                 let mut pressed = ui.input_mut(|i| i.consume_shortcut(&config.keys.play_animation));
-                ui.add_enabled_ui(armature.sel_anim(&sel).unwrap().keyframes.len() > 0, |ui| {
+                ui.add_enabled_ui(anim.keyframes.len() > 0, |ui| {
                     let button = ui
                         .add_sized([50., 20.], button)
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -876,7 +874,6 @@ pub fn draw_bottom_bar(
                     }
                 });
                 if pressed && shared_ui.rename_id == "" {
-                    let anim = armature.sel_anim(&sel).unwrap();
                     events.toggle_anim_playing(selections.anim, anim.elapsed == None);
                 }
             });
@@ -910,7 +907,7 @@ pub fn draw_bottom_bar(
             }
 
             // FPS input
-            let fps = armature.sel_anim(&sel).unwrap().fps;
+            let fps = anim.fps;
             ui.label(&shared_ui.loc("keyframe_editor.fps"))
                 .on_hover_text(&shared_ui.loc("keyframe_editor.frames_per_second"));
             let options = TextInputOptions {
@@ -928,7 +925,7 @@ pub fn draw_bottom_bar(
             if !edit_mode.onion_layers {
                 col -= Color::new(60, 60, 60, 0);
             }
-            let has_keyframes = armature.sel_anim(&sel).unwrap().keyframes.len() > 0;
+            let has_keyframes = anim.keyframes.len() > 0;
             let button = ui.add_enabled_ui(has_keyframes, |ui| {
                 ui.skf_button(egui::RichText::new("🌓").color(col))
                     .on_hover_text(shared_ui.loc("keyframe_editor.onion_desc"))
@@ -995,7 +992,7 @@ fn setup_frame_lines(ui: &mut egui::Ui, shared_ui: &mut crate::Ui, hitbox: f32) 
 fn draw_frame_lines(
     ui: &mut egui::Ui,
     shared_ui: &mut crate::Ui,
-    armature: &Armature,
+    anim: &Animation,
     config: &Config,
     input: &InputStates,
     selections: &SelectionState,
@@ -1020,13 +1017,12 @@ fn draw_frame_lines(
         let mut color: egui::Color32 = config.colors.frameline.into();
 
         // use different color for frameline if it exceeds last keyframe
-        let last_keyframe = armature.animations[selections.anim].keyframes.last();
+        let last_keyframe = anim.keyframes.last();
         if last_keyframe != None && i > last_keyframe.unwrap().frame as usize {
             color = config.colors.dark_accent.into();
         }
 
         // brighten frameline if current animation is playing, and on this frame
-        let anim = &armature.animations[selections.anim];
         if i == anim.get_frame() as usize && anim.elapsed != None {
             color = color + egui::Color32::from_rgb(60, 60, 60);
         }
@@ -1104,12 +1100,11 @@ fn draw_frame_lines(
     let is_multi = input.holding_mod || input.holding_shift;
 
     // draw per-change icons
-    let sel_anim = &armature.animations[selections.anim];
     let mut last_unique_frame = -1;
     let mut base_color = Color::new(255, 255, 255, 0);
     base_color -= Color::new(40, 40, 40, 0);
-    for i in 0..sel_anim.keyframes.len() {
-        let kf = sel_anim.keyframes[i].clone();
+    for i in 0..anim.keyframes.len() {
+        let kf = anim.keyframes[i].clone();
         if kf.frame == -1 {
             continue;
         }
@@ -1189,7 +1184,7 @@ fn draw_frame_lines(
 
             // select related keyframes if clicking this while it's selected
             if shared_ui.selected_keyframes.contains(&kf) {
-                kfs = sel_anim.keyframes.clone();
+                kfs = anim.keyframes.clone();
 
                 type AE = AnimElement;
                 match kf.element {
