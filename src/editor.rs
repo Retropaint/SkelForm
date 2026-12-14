@@ -1699,7 +1699,7 @@ fn select_bone(
     tab.selections.bind = -1;
     let bone_id = tab.armature.bones.iter().find(|b| b.id == id).unwrap().id;
     // scroll to this bone in keyframe editor
-    if let Some(bone) = ui.bone_tops.tops.iter().find(|b| b.id == bone_id) {
+    if let Some(bone) = ui.anim_element_labels.iter().find(|b| b.id == bone_id) {
         ui.timeline_offset.y =
             bone.height + ui.timeline_offset.y - ui.keyframe_panel_rect.unwrap().top() - 47.;
     }

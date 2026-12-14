@@ -252,7 +252,7 @@ fn timeline_editor(
         ui.set_height(ui.available_height());
 
         // track the Y of bone change labels for their diamonds
-        shared_ui.bone_tops = BoneTops::default();
+        shared_ui.anim_element_labels = vec![];
 
         let sel = selections.clone();
         let mut bones_list_height = 0.;
@@ -440,7 +440,7 @@ pub fn draw_bones_list<T: AnimListElement>(
                         events.open_polar_modal(PolarId::DeleteKeyframeLine, line);
                     }
                 });
-                shared_ui.bone_tops.tops.push(BoneTop {
+                shared_ui.anim_element_labels.push(AnimElementLabel {
                     id: kf.bone_id,
                     element: kf.element.clone(),
                     height: label.rect.top(),
@@ -1025,9 +1025,9 @@ fn draw_frame_lines(
     }
 
     // horizontal line (bone separator)
-    if shared_ui.bone_tops.tops.len() > 0 {
-        let mut last_bone = shared_ui.bone_tops.tops[0].id;
-        for top in &shared_ui.bone_tops.tops {
+    if shared_ui.anim_element_labels.len() > 0 {
+        let mut last_bone = shared_ui.anim_element_labels[0].id;
+        for top in &shared_ui.anim_element_labels {
             if last_bone != top.id {
                 let range = egui::Rangef::new(0., ui.available_width());
                 let mut col = config.colors.dark_accent;
@@ -1082,7 +1082,7 @@ fn draw_frame_lines(
 
         let el = kf.element.clone();
         let b_id = kf.bone_id;
-        let tops = &shared_ui.bone_tops.tops;
+        let tops = &shared_ui.anim_element_labels;
         if let Some(b_top) = tops.iter().find(|bt| bt.id == b_id && bt.element == el) {
             top = b_top.height;
         } else {
@@ -1222,8 +1222,8 @@ fn draw_frame_lines(
     }
 
     // create extra space at the bottom
-    if shared_ui.bone_tops.tops.len() > 0 {
-        let height = shared_ui.bone_tops.tops.last().unwrap().height;
+    if shared_ui.anim_element_labels.len() > 0 {
+        let height = shared_ui.anim_element_labels.last().unwrap().height;
         let rect = egui::Rect::from_min_size(egui::pos2(0., height), egui::Vec2::new(1., 40.));
         ui.add_space(40.);
         ui.allocate_rect(rect, egui::Sense::empty());

@@ -704,7 +704,7 @@ pub struct Ui {
     // used for the UpdateConfig event
     pub updated_config: Config,
 
-    pub bone_tops: BoneTops,
+    pub anim_element_labels: Vec<AnimElementLabel>,
 
     pub tracing: bool,
     pub tracing_gap: f32,
@@ -2277,11 +2277,6 @@ pub struct Action {
 }
 enum_string!(AnimElement);
 
-#[derive(Default, Debug, Clone)]
-pub struct BoneTops {
-    pub tops: Vec<BoneTop>,
-}
-
 #[derive(Default, PartialEq, Clone, FromRepr, Debug)]
 pub enum EditModes {
     #[default]
@@ -2327,7 +2322,7 @@ pub struct EditMode {
 }
 
 #[derive(Default, PartialEq, Debug, Clone)]
-pub struct BoneTop {
+pub struct AnimElementLabel {
     pub id: i32,
     pub element: AnimElement,
     pub height: f32,
