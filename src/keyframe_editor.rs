@@ -9,16 +9,18 @@ use crate::*;
 
 const LINE_OFFSET: f32 = 30.;
 
-pub fn draw(
+pub fn draw<T: AnimListElement>(
     egui_ctx: &egui::Context,
     shared_ui: &mut crate::Ui,
     input: &InputStates,
-    armature: &Armature,
     config: &Config,
     selections: &SelectionState,
     events: &mut EventState,
     edit_mode: &EditMode,
     camera: &Camera,
+    anims: &Vec<Animation>,
+    sel_anim: &Animation,
+    elements: &Vec<T>,
 ) {
     let panel_id = "Keyframe";
     let panel = egui::TopBottomPanel::bottom(panel_id)
@@ -47,16 +49,15 @@ pub fn draw(
                 resize.show(ui, |ui| {
                     egui::Frame::new().show(ui, |ui| {
                         ui.vertical(|ui| {
-                            draw_animations_list(
-                                ui, shared_ui, armature, config, selections, events,
-                            );
+                            draw_animations_list(ui, shared_ui, &anims, config, selections, events);
                         })
                     });
                 });
 
                 if selections.anim != usize::MAX {
                     timeline_editor(
-                        ui, selections, armature, events, shared_ui, config, input, edit_mode,
+                        ui, selections, events, shared_ui, config, input, edit_mode, sel_anim,
+                        elements,
                     );
                 }
             });
@@ -71,7 +72,7 @@ pub fn draw(
 fn draw_animations_list(
     ui: &mut egui::Ui,
     shared_ui: &mut crate::Ui,
-    armature: &Armature,
+    anims: &Vec<Animation>,
     config: &Config,
     selections: &crate::SelectionState,
     events: &mut EventState,
@@ -102,9 +103,9 @@ fn draw_animations_list(
             let width = ui.available_width();
             let mut hovered = false;
             let mut idx = -1;
-            for i in 0..armature.animations.len() {
-                let name = &mut armature.animations[i].name.clone();
-                let context_id = format!("anim_{}", armature.animations[i].id);
+            for a in 0..anims.len() {
+                let name = &mut anims[a].name.clone();
+                let context_id = format!("anim_{}", anims[a].id);
                 idx += 1;
 
                 // show input field if renaming
@@ -119,8 +120,8 @@ fn draw_animations_list(
                     let (edited, value, _) =
                         ui.text_input(context_id, shared_ui, name.to_string(), options);
                     if edited {
-                        events.rename_animation(i, value);
-                        events.select_anim(i);
+                        events.rename_animation(a, value);
+                        events.select_anim(a);
                     }
                     continue;
                 }
@@ -129,16 +130,16 @@ fn draw_animations_list(
                 let dnd_button = ui
                     .dnd_drag_source(id, idx, |ui| {
                         ui.horizontal(|ui| {
-                            let has_kf = armature.animations[i].keyframes.len() > 0;
+                            let has_kf = anims[a].keyframes.len() > 0;
                             let button_padding = if has_kf { 25. } else { 0. };
                             let mut col = config.colors.dark_accent;
-                            if i == shared_ui.hovering_anim as usize {
+                            if a == shared_ui.hovering_anim as usize {
                                 col += crate::Color::new(20, 20, 20, 0);
                             }
-                            if i == selections.anim {
+                            if a == selections.anim {
                                 col += crate::Color::new(20, 20, 20, 0);
                             }
-                            let cursor_icon = if selections.anim != i {
+                            let cursor_icon = if selections.anim != a {
                                 egui::CursorIcon::PointingHand
                             } else {
                                 egui::CursorIcon::Default
@@ -166,13 +167,13 @@ fn draw_animations_list(
                             });
 
                             if button.contains_pointer() || button.has_focus() {
-                                shared_ui.hovering_anim = i as i32;
+                                shared_ui.hovering_anim = a as i32;
                                 hovered = true;
                             }
                             if button.clicked() {
                                 // select animation if clicked
-                                if selections.anim != i {
-                                    events.select_anim(i);
+                                if selections.anim != a {
+                                    events.select_anim(a);
                                 } else {
                                     shared_ui.rename_id = context_id.clone();
                                     shared_ui.edit_value = Some(name.to_string());
@@ -184,8 +185,8 @@ fn draw_animations_list(
                             }
 
                             // play button
-                            if armature.animations[i].keyframes.len() > 0 {
-                                let anim = &armature.animations[i];
+                            if anims[a].keyframes.len() > 0 {
+                                let anim = &anims[a];
                                 let align = egui::Layout::right_to_left(egui::Align::Center);
                                 ui.with_layout(align, |ui| {
                                     let icon = if anim.elapsed == None { "⏵" } else { "⏹" };
@@ -193,10 +194,10 @@ fn draw_animations_list(
                                         shared_ui.loc("keyframe_editor.play_tooltip"),
                                     );
                                     if button.clicked() {
-                                        events.toggle_anim_playing(i, anim.elapsed == None);
+                                        events.toggle_anim_playing(a, anim.elapsed == None);
                                     }
                                     if button.secondary_clicked() {
-                                        events.toggle_anim_playing(i, true);
+                                        events.toggle_anim_playing(a, true);
                                         events.restart_anims();
                                     }
                                 });
@@ -233,15 +234,16 @@ fn draw_animations_list(
     });
 }
 
-fn timeline_editor(
+fn timeline_editor<T: AnimListElement>(
     ui: &mut egui::Ui,
     selections: &SelectionState,
-    armature: &Armature,
     events: &mut EventState,
     shared_ui: &mut crate::Ui,
     config: &Config,
     input: &InputStates,
     edit_mode: &EditMode,
+    anim: &Animation,
+    elements: &Vec<T>,
 ) {
     let frame = egui::Frame::new().outer_margin(egui::Margin {
         left: 0,
@@ -258,7 +260,7 @@ fn timeline_editor(
         let mut bones_list_height = 0.;
 
         // draw animated bones list
-        if armature.sel_anim(&sel).unwrap().keyframes.len() > 0 {
+        if anim.keyframes.len() > 0 {
             let full_height = ui.available_height();
             let resize = egui::Resize::default()
                 .min_height(full_height) // make height unadjustable
@@ -275,10 +277,9 @@ fn timeline_editor(
                 });
                 frame.show(ui, |ui| {
                     ui.vertical(|ui| {
-                        let anim = armature.sel_anim(selections).unwrap();
-                        let bones = &armature.bones;
-                        bones_list_height =
-                            draw_bones_list(ui, selections, config, shared_ui, events, bones, anim);
+                        bones_list_height = draw_bones_list(
+                            ui, selections, config, shared_ui, events, &elements, anim,
+                        );
                     });
                 });
             });
@@ -286,15 +287,14 @@ fn timeline_editor(
 
         // calculate how far apart each keyframe should visually be
         let gap = 400.;
-        let fps = armature.sel_anim(&sel).unwrap().fps as f32;
+        let fps = anim.fps as f32;
         let hitbox = gap / shared_ui.timeline_zoom / fps / 2.;
 
         // add 1 second worth of frames after the last keyframe
         let frames: i32;
-        let extra = armature.sel_anim(&sel).unwrap().fps * 5;
-        if armature.sel_anim(&sel).unwrap().keyframes.last() != None {
-            let sel_anim = armature.sel_anim(&sel).unwrap();
-            frames = sel_anim.keyframes.last().unwrap().frame + extra;
+        let extra = anim.fps * 5;
+        if anim.keyframes.last() != None {
+            frames = anim.keyframes.last().unwrap().frame + extra;
         } else {
             frames = extra
         }
@@ -308,8 +308,6 @@ fn timeline_editor(
         }
 
         ui.vertical(|ui| {
-            let anim = armature.sel_anim(selections).unwrap();
-
             // render top bar background
             let rect = egui::Rect::from_min_size(
                 ui.cursor().left_top(),
