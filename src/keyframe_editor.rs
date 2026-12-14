@@ -275,8 +275,10 @@ fn timeline_editor(
                 });
                 frame.show(ui, |ui| {
                     ui.vertical(|ui| {
+                        let anim = armature.sel_anim(selections).unwrap();
+                        let bones = &armature.bones;
                         bones_list_height =
-                            draw_bones_list(ui, selections, armature, config, shared_ui, events);
+                            draw_bones_list(ui, selections, config, shared_ui, events, bones, anim);
                     });
                 });
             });
@@ -338,15 +340,15 @@ fn timeline_editor(
     });
 }
 
-pub fn draw_bones_list(
+pub fn draw_bones_list<T: AnimListElement>(
     ui: &mut egui::Ui,
     selections: &SelectionState,
-    armature: &Armature,
     config: &Config,
     shared_ui: &mut crate::Ui,
     events: &mut EventState,
+    elements: &Vec<T>,
+    anim: &Animation,
 ) -> f32 {
-    let sel = &selections;
     let scroll_area = egui::ScrollArea::vertical()
         .id_salt("bones_list")
         .vertical_scroll_offset(shared_ui.timeline_offset.y)
@@ -354,7 +356,7 @@ pub fn draw_bones_list(
     let mut height = 0.;
     let response = scroll_area.show(ui, |ui| {
         // sort keyframes by element & bone
-        let mut keyframes = armature.sel_anim(sel).unwrap().keyframes.clone();
+        let mut keyframes = anim.keyframes.clone();
         keyframes.sort_by(|a, b| (a.element.clone() as i32).cmp(&(b.element.clone() as i32)));
         keyframes.sort_by(|a, b| a.bone_id.cmp(&b.bone_id));
 
@@ -366,8 +368,7 @@ pub fn draw_bones_list(
 
         for i in 0..keyframes.len() {
             let kf = &keyframes[i];
-            let bones = &armature.bones;
-            let bone = bones.iter().find(|b| b.id == kf.bone_id).unwrap();
+            let element = elements.iter().find(|b| b.id() == kf.bone_id).unwrap();
             let highlighted = selections.bone_ids.len() != 0 && selections.sel_bone() == kf.bone_id;
 
             // bone header (name label & fold button)
@@ -378,7 +379,7 @@ pub fn draw_bones_list(
                 first = false;
 
                 // highlight bone name if it's selected
-                let mut bone_str = egui::RichText::new(bone.name.clone());
+                let mut bone_str = egui::RichText::new(element.name());
                 if highlighted {
                     bone_str = bone_str.strong();
                 }
@@ -393,20 +394,20 @@ pub fn draw_bones_list(
                         events.select_bone(kf.bone_id, false);
                         events.toggle_bone_anim_folded(kf.bone_id, false);
 
-                        // unfold this bone's parent(s) so it appears in the hierarchy
-                        let parents = armature.get_all_parents(false, kf.bone_id);
-                        for parent in &parents {
-                            events.toggle_bone_folded(parent.id, false);
-                        }
+                        //// unfold this bone's parent(s) so it appears in the hierarchy
+                        //let parents = armature.get_all_parents(false, kf.bone_id);
+                        //for parent in &parents {
+                        //    events.toggle_bone_folded(parent.id, false);
+                        //}
                     }
                     last_bone_id = kf.bone_id;
 
                     // fold button
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let fold_icon = if bone.anim_folded { "⏴" } else { "⏷" };
+                        let fold_icon = if element.anim_folded() { "⏴" } else { "⏷" };
                         let hand = egui::CursorIcon::PointingHand;
                         if ui.label(fold_icon).on_hover_cursor(hand).clicked() {
-                            events.toggle_bone_anim_folded(bone.id, !bone.anim_folded);
+                            events.toggle_bone_anim_folded(element.id(), !element.anim_folded());
                         }
                     });
                 });
@@ -414,7 +415,7 @@ pub fn draw_bones_list(
                 // reset element tracker, since this is a new bone
                 added_elements = vec![];
             }
-            if added_elements.contains(&kf.element) || bone.anim_folded {
+            if added_elements.contains(&kf.element) || element.anim_folded() {
                 continue;
             }
             added_elements.push(kf.element.clone());

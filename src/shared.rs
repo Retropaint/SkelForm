@@ -1310,6 +1310,31 @@ pub struct Bone {
     pub anim_folded: bool,
 }
 
+pub trait AnimListElement {
+    fn id(&self) -> i32;
+    fn name(&self) -> &String;
+    fn anim_folded(&self) -> bool;
+    fn is_bone() -> bool;
+}
+
+impl AnimListElement for Bone {
+    fn id(&self) -> i32 {
+        self.id
+    }
+
+    fn name(&self) -> &String {
+        &self.name
+    }
+
+    fn anim_folded(&self) -> bool {
+        self.anim_folded
+    }
+
+    fn is_bone() -> bool {
+        true
+    }
+}
+
 impl Bone {
     pub fn set_editing_vertices(&mut self, toggle: bool) {
         self.verts_edited = toggle;
