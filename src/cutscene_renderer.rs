@@ -14,7 +14,7 @@ pub fn render(
 ) {
     let camera = &cutscene.editor_camera;
 
-    //renderer::draw_gridline(render_pass, renderer, camera, config, queue);
+    renderer::draw_gridline(render_pass, renderer, camera, config, queue);
 
     // render armatures
     for a in 0..cutscene.armatures.len() {
@@ -31,7 +31,7 @@ pub fn render(
     }
 
     // move armature
-    if input.left_down && cutscene.sel_arm() != None {
+    if input.left_down && !input.mouse_pressed_on_ui && cutscene.sel_arm() != None {
         let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
         events.move_cutscene_armature(cutscene.sel_arm().unwrap().pos - vel);
     }
