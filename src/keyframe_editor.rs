@@ -1082,9 +1082,9 @@ fn draw_frame_lines(
 
         let el = kf.element.clone();
         let b_id = kf.bone_id;
-        let tops = &shared_ui.anim_element_labels;
-        if let Some(b_top) = tops.iter().find(|bt| bt.id == b_id && bt.element == el) {
-            top = b_top.height;
+        let labels = &shared_ui.anim_element_labels;
+        if let Some(label) = labels.iter().find(|l| l.id == b_id && l.element == el) {
+            top = label.height;
         } else {
             continue;
         }
