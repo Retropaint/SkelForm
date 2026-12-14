@@ -136,7 +136,11 @@ pub fn draw_hierarchy(
         // armature button
         let is_hovering = shared_ui.hovering_scene_arm == a as i32;
         let is_selected = cutscene.sel_arm_idx == a;
-        let name = &cutscene.armatures[a].name;
+        let name = if cutscene.armatures[a].name != "" {
+            &cutscene.armatures[a].name
+        } else {
+            "New Armature"
+        };
         let button = panel_button(is_hovering, is_selected, name, config, ui);
         if button.hovered() {
             hovering = true;
