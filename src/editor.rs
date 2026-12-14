@@ -278,51 +278,16 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::SelectAnimFrame {
-        if cutscene.open {
-        } else {
-            let selected_anim = tabs[ui.sel_tab].selections.anim;
-            let selected_bone_ids = tabs[ui.sel_tab].selections.bone_ids.clone();
-            let last_selected = ui.last_selected.clone();
-            unselect_all(&mut tabs[ui.sel_tab].selections, edit_mode, ui);
-            tabs[ui.sel_tab].selections.anim = selected_anim;
-            tabs[ui.sel_tab].selections.anim_frame = events.values[0] as i32;
-
-            // select keyframes in this frame if requested
-            if events.values[1] == 1. {
-                ui.last_selected = "keyframe".to_string();
-                if !input.holding_mod && !input.holding_shift && events.values[2] == 0. {
-                    ui.selected_keyframes = vec![];
-                }
-                if !input.holding_shift {
-                    // select just this diamond's keyframes
-                    for kf in &tabs[ui.sel_tab].sel_anim().unwrap().keyframes {
-                        if kf.frame == tabs[ui.sel_tab].selections.anim_frame
-                            && !ui.selected_keyframes.contains(&kf)
-                        {
-                            ui.selected_keyframes.push(kf.clone());
-                        }
-                    }
-                } else {
-                    // select all diamonds' keyframes between this and last selected one
-                    let anim_frame = tabs[ui.sel_tab].selections.anim_frame;
-                    let left = ui.last_selected_frame.min(anim_frame);
-                    let right = ui.last_selected_frame.max(anim_frame);
-                    for kf in &tabs[ui.sel_tab].sel_anim().unwrap().keyframes {
-                        if kf.frame >= left
-                            && kf.frame <= right
-                            && !ui.selected_keyframes.contains(&kf)
-                        {
-                            ui.selected_keyframes.push(kf.clone());
-                        }
-                    }
-                }
-            }
-
-            tabs[ui.sel_tab].selections.bone_ids = selected_bone_ids;
-            ui.last_selected_frame = tabs[ui.sel_tab].selections.anim_frame;
-            ui.last_selected = last_selected;
-        }
-
+        select_anim_frame(
+            cutscene,
+            tabs,
+            ui,
+            edit_mode,
+            input,
+            events.values[0] as i32,
+            events.values[1] == 1.,
+            events.values[2] == 1.,
+        );
         events.events.remove(0);
         events.values.drain(0..=2);
     } else if event == Events::ToggleIkDisabled {
@@ -1592,6 +1557,44 @@ pub fn simple_event(
             cutscene.armatures.last_mut().unwrap().bone_buffer.index = None;
             cutscene.armatures.last_mut().unwrap().bone_buffer.vertex = None;
         }
+        Events::IncrementFrame => {
+            let tab = &mut tabs[ui.sel_tab];
+            let mut sel_frame = tab.selections.anim_frame;
+            sel_frame += value as i32;
+            let last_frame = tab.sel_anim().unwrap().keyframes.last().unwrap().frame;
+            if sel_frame > last_frame {
+                sel_frame = 0;
+            } else if sel_frame < 0 {
+                sel_frame = last_frame;
+            }
+
+            select_anim_frame(
+                cutscene, tabs, ui, edit_mode, input, sel_frame, false, false,
+            );
+        }
+        Events::IncrementKeyframe => {
+            if value as i32 == 1 {
+                for k in 0..tabs[ui.sel_tab].sel_anim().unwrap().keyframes.len() {
+                    let frame = tabs[ui.sel_tab].sel_anim().unwrap().keyframes[k].frame;
+                    if frame > tabs[ui.sel_tab].selections.anim_frame {
+                        select_anim_frame(
+                            cutscene, tabs, ui, edit_mode, input, frame, false, false,
+                        );
+                        break;
+                    }
+                }
+            } else {
+                for k in (0..tabs[ui.sel_tab].sel_anim().unwrap().keyframes.len()).rev() {
+                    let frame = tabs[ui.sel_tab].sel_anim().unwrap().keyframes[k].frame;
+                    if frame < tabs[ui.sel_tab].selections.anim_frame {
+                        select_anim_frame(
+                            cutscene, tabs, ui, edit_mode, input, frame, false, false,
+                        );
+                        break;
+                    }
+                }
+            }
+        }
         _ => {}
     }
 }
@@ -2770,5 +2773,59 @@ pub fn paste_textures_from_bones(
             let style = tabs[sel_tab].armature.styles.last_mut().unwrap();
             style.textures.last_mut().unwrap().data_id = len as i32;
         }
+    }
+}
+
+pub fn select_anim_frame(
+    cutscene: &mut crate::Cutscene,
+    tabs: &mut Vec<ArmatureTab>,
+    ui: &mut crate::Ui,
+    edit_mode: &mut EditMode,
+    input: &InputStates,
+    frame: i32,
+    select_keyframes: bool,
+    perma_shift: bool,
+) {
+    if cutscene.open {
+    } else {
+        let selected_anim = tabs[ui.sel_tab].selections.anim;
+        let selected_bone_ids = tabs[ui.sel_tab].selections.bone_ids.clone();
+        let last_selected = ui.last_selected.clone();
+        unselect_all(&mut tabs[ui.sel_tab].selections, edit_mode, ui);
+        tabs[ui.sel_tab].selections.anim = selected_anim;
+        tabs[ui.sel_tab].selections.anim_frame = frame;
+
+        // select keyframes in this frame if requested
+        if select_keyframes {
+            ui.last_selected = "keyframe".to_string();
+            if !input.holding_mod && !input.holding_shift && !perma_shift {
+                ui.selected_keyframes = vec![];
+            }
+            if !input.holding_shift {
+                // select just this diamond's keyframes
+                for kf in &tabs[ui.sel_tab].sel_anim().unwrap().keyframes {
+                    if kf.frame == tabs[ui.sel_tab].selections.anim_frame
+                        && !ui.selected_keyframes.contains(&kf)
+                    {
+                        ui.selected_keyframes.push(kf.clone());
+                    }
+                }
+            } else {
+                // select all diamonds' keyframes between this and last selected one
+                let anim_frame = tabs[ui.sel_tab].selections.anim_frame;
+                let left = ui.last_selected_frame.min(anim_frame);
+                let right = ui.last_selected_frame.max(anim_frame);
+                for kf in &tabs[ui.sel_tab].sel_anim().unwrap().keyframes {
+                    if kf.frame >= left && kf.frame <= right && !ui.selected_keyframes.contains(&kf)
+                    {
+                        ui.selected_keyframes.push(kf.clone());
+                    }
+                }
+            }
+        }
+
+        tabs[ui.sel_tab].selections.bone_ids = selected_bone_ids;
+        ui.last_selected_frame = tabs[ui.sel_tab].selections.anim_frame;
+        ui.last_selected = last_selected;
     }
 }

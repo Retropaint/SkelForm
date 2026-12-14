@@ -1109,6 +1109,19 @@ pub fn kb_inputs(
             events.switch_to_armature(s);
         }
     }
+
+    if input.consume_shortcut(&config.keys.next_keyframe) {
+        events.increment_keyframe(1);
+    }
+    if input.consume_shortcut(&config.keys.prev_keyframe) {
+        events.increment_keyframe(-1);
+    }
+    if input.consume_shortcut(&config.keys.next_anim_frame) {
+        events.increment_frame(1);
+    }
+    if input.consume_shortcut(&config.keys.prev_anim_frame) {
+        events.increment_frame(-1);
+    }
 }
 
 pub fn mouse_button_as_key(

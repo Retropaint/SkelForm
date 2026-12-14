@@ -2595,6 +2595,8 @@ pub enum Events {
     SelectCutsceneArmature,
     ToggleCutsceneMode,
     DuplicateSceneArmature,
+    IncrementFrame,
+    IncrementKeyframe,
 }
 
 enum_string!(Events);
@@ -2722,6 +2724,8 @@ impl EventState {
     #[rustfmt::skip]    event_with_value!(remove_tab, Events::RemoveTab, idx, usize);
     #[rustfmt::skip]    event_with_value!(select_cutscene_armature, Events::SelectCutsceneArmature, idx, usize);
     #[rustfmt::skip]    event_with_value!(duplicate_scene_arm, Events::DuplicateSceneArmature, idx, usize);
+    event_with_value!(increment_frame, Events::IncrementFrame, inc, i32);
+    event_with_value!(increment_keyframe, Events::IncrementKeyframe, inc, i32);
 
     pub fn open_modal(&mut self, loc_headline: &str, forced: bool) {
         self.events.push(Events::OpenModal);
