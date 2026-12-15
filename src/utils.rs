@@ -1685,7 +1685,8 @@ pub fn animate_bones(
             if anim.elapsed == None {
                 continue;
             }
-            let frame = anim.set_frame();
+            let frame = anim.get_frame();
+            anim.check_reset_elapsed();
             armature.animated_bones = Some(armature.animate(a, frame));
         }
     } else if edit_mode.anim_open && anim_idx != usize::MAX && anim_frame != -1 {

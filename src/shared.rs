@@ -1612,18 +1612,19 @@ impl Armature {
             }
 
             // iterable anim interps
+            let anim = &self.animations[anim_idx];
             type AE = AnimElement;
             #[rustfmt::skip]
             {
-                b.pos.x   = self.interpolate_keyframes(anim_idx, b.id, AE::PositionX, b.pos.x,   anim_frame);
-                b.pos.y   = self.interpolate_keyframes(anim_idx, b.id, AE::PositionY, b.pos.y,   anim_frame);
-                b.rot     = self.interpolate_keyframes(anim_idx, b.id, AE::Rotation,  b.rot,     anim_frame);
-                b.scale.x = self.interpolate_keyframes(anim_idx, b.id, AE::ScaleX,    b.scale.x, anim_frame);
-                b.scale.y = self.interpolate_keyframes(anim_idx, b.id, AE::ScaleY,    b.scale.y, anim_frame);
-                b.tint.r  = self.interpolate_keyframes(anim_idx, b.id, AE::TintR,     b.tint.r,  anim_frame);
-                b.tint.g  = self.interpolate_keyframes(anim_idx, b.id, AE::TintG,     b.tint.g,  anim_frame);
-                b.tint.b  = self.interpolate_keyframes(anim_idx, b.id, AE::TintB,     b.tint.b,  anim_frame);
-                b.tint.a  = self.interpolate_keyframes(anim_idx, b.id, AE::TintA,     b.tint.a,  anim_frame);
+                b.pos.x   = anim.interpolate_keyframes(b.id, AE::PositionX, b.pos.x,   anim_frame);
+                b.pos.y   = anim.interpolate_keyframes(b.id, AE::PositionY, b.pos.y,   anim_frame);
+                b.rot     = anim.interpolate_keyframes(b.id, AE::Rotation,  b.rot,     anim_frame);
+                b.scale.x = anim.interpolate_keyframes(b.id, AE::ScaleX,    b.scale.x, anim_frame);
+                b.scale.y = anim.interpolate_keyframes(b.id, AE::ScaleY,    b.scale.y, anim_frame);
+                b.tint.r  = anim.interpolate_keyframes(b.id, AE::TintR,     b.tint.r,  anim_frame);
+                b.tint.g  = anim.interpolate_keyframes(b.id, AE::TintG,     b.tint.g,  anim_frame);
+                b.tint.b  = anim.interpolate_keyframes(b.id, AE::TintB,     b.tint.b,  anim_frame);
+                b.tint.a  = anim.interpolate_keyframes(b.id, AE::TintA,     b.tint.a,  anim_frame);
 
                 b.zindex          = prev_frame!(AE::Zindex,      b.zindex as f32) as i32;
                 b.hidden          = prev_frame!(AE::Hidden,      bool_as_f32(b.hidden)) != 0.;
@@ -1647,43 +1648,6 @@ impl Armature {
         }
 
         bones
-    }
-
-    pub fn interpolate_keyframes(
-        &self,
-        anim_id: usize,
-        bone_id: i32,
-        element: AnimElement,
-        default: f32,
-        frame: i32,
-    ) -> f32 {
-        let keyframes = &self.animations[anim_id].keyframes;
-        let mut prev = utils::get_prev_frame(frame, keyframes, bone_id, &element);
-        let mut next = keyframes
-            .iter()
-            .position(|kf| kf.frame > frame && kf.bone_id == bone_id && kf.element == element)
-            .unwrap_or(usize::MAX);
-
-        // ensure prev and next are pointing somewhere
-        if prev == usize::MAX {
-            prev = next;
-        }
-        if next == usize::MAX {
-            next = prev;
-        }
-
-        if prev == usize::MAX && next == usize::MAX {
-            return default;
-        }
-
-        utils::interp(
-            frame - keyframes[prev].frame,
-            keyframes[next].frame - keyframes[prev].frame,
-            keyframes[prev].value,
-            keyframes[next].value,
-            keyframes[next].start_handle,
-            keyframes[next].end_handle,
-        )
     }
 
     pub fn get_all_parents(&self, is_anim: bool, bone_id: i32) -> Vec<Bone> {
@@ -2143,19 +2107,46 @@ impl Animation {
         (elapsed / frametime) as i32
     }
 
-    pub fn set_frame(&mut self) -> i32 {
-        if self.elapsed == None || self.keyframes.len() == 0 {
-            return 0;
-        }
-
-        let mut frame = self.get_frame();
-
-        if frame >= self.keyframes.last().unwrap().frame {
+    pub fn check_reset_elapsed(&mut self) {
+        if self.get_frame() >= self.keyframes.last().unwrap().frame {
             self.elapsed = Some(Instant::now());
-            frame = 0;
+        }
+    }
+
+    pub fn interpolate_keyframes(
+        &self,
+        target_id: i32,
+        element: AnimElement,
+        default: f32,
+        frame: i32,
+    ) -> f32 {
+        let mut prev = utils::get_prev_frame(frame, &self.keyframes, target_id, &element);
+        let mut next = self
+            .keyframes
+            .iter()
+            .position(|kf| kf.frame > frame && kf.bone_id == target_id && kf.element == element)
+            .unwrap_or(usize::MAX);
+
+        // ensure prev and next are pointing somewhere
+        if prev == usize::MAX {
+            prev = next;
+        }
+        if next == usize::MAX {
+            next = prev;
         }
 
-        frame
+        if prev == usize::MAX && next == usize::MAX {
+            return default;
+        }
+
+        utils::interp(
+            frame - self.keyframes[prev].frame,
+            &self.keyframes[next].frame - self.keyframes[prev].frame,
+            self.keyframes[prev].value,
+            self.keyframes[next].value,
+            self.keyframes[next].start_handle,
+            self.keyframes[next].end_handle,
+        )
     }
 }
 
@@ -3336,6 +3327,17 @@ impl Cutscene {
             return None;
         }
         Some(&mut self.armatures[self.sel_arm_idx])
+    }
+
+    pub fn animate(&mut self) {
+        for arm in &mut self.armatures {
+            arm.anim_pos.x = self.animation.interpolate_keyframes(
+                arm.id,
+                AnimElement::PositionX,
+                arm.pos.x,
+                self.animation.get_frame(),
+            );
+        }
     }
 }
 

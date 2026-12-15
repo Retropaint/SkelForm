@@ -73,7 +73,6 @@ pub fn iterate_events(
             } else {
                 cutscene.animation.keyframes.push(Keyframe {
                     frame: cutscene.sel_anim_frame as i32,
-                    bone_name: cutscene.sel_arm().unwrap().name.to_string(),
                     bone_id: cutscene.sel_arm().unwrap().id,
                     element: AnimElement::PositionX,
                     value: events.values[0],

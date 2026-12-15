@@ -1040,7 +1040,9 @@ impl BackendRenderer {
         }
 
         if shared.cutscene.open {
+            // render cutscene
             shared.cutscene.editor_camera.window = shared.tabs[shared.ui.sel_tab].camera.window;
+            shared.cutscene.animate();
             cutscene_renderer::render(
                 &mut shared.renderer,
                 &shared.cutscene,
@@ -1052,8 +1054,8 @@ impl BackendRenderer {
                 &mut shared.events,
             );
         } else {
+            // render armature
             self.render_other_armatures(0, shared.ui.sel_tab, render_pass, shared);
-            // core rendering logic handled in renderer.rs
             renderer::render(
                 render_pass,
                 &self.gpu.queue,
