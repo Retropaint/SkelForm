@@ -1,17 +1,32 @@
 use crate::{
-    shared::{CutsceneArmature, EventState, Vec2},
-    ui::EguiUi,
+    shared::{Cutscene, CutsceneArmature, EventState, Vec2},
+    ui::{EguiUi, TextInputOptions},
 };
 
 pub fn draw(
     ui: &mut egui::Ui,
     shared_ui: &mut crate::Ui,
+    cutscene: &Cutscene,
     scenearm: &CutsceneArmature,
     events: &mut EventState,
 ) {
     ui.heading("Armature");
     ui.separator();
 
+    ui.horizontal(|ui| {
+        ui.label("Name:");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let name = scenearm.name.clone();
+
+            let (edited, value, _) =
+                ui.text_input("scenearmname".to_string(), shared_ui, name, None);
+            if edited {
+                events.rename_scene_arm(cutscene.sel_arm_idx, value);
+            }
+        });
+    });
+
+    // Position fields
     ui.horizontal(|ui| {
         ui.label("Position:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

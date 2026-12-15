@@ -2639,6 +2639,7 @@ pub enum Events {
     DuplicateSceneArmature,
     IncrementFrame,
     IncrementKeyframe,
+    RenameSceneArm,
 }
 
 enum_string!(Events);
@@ -3081,6 +3082,12 @@ impl EventState {
         self.events.push(Events::ToggleCutsceneMode);
         self.values.push(if toggle { 1. } else { 0. });
         self.str_values.push("".to_string())
+    }
+
+    pub fn rename_scene_arm(&mut self, idx: usize, name: String) {
+        self.events.push(Events::RenameSceneArm);
+        self.values.push(idx as f32);
+        self.str_values.push(name)
     }
 }
 

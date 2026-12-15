@@ -1559,13 +1559,18 @@ pub fn simple_event(
         }
         Events::ToggleCutsceneMode => {
             cutscene.open = value == 1.;
+
+            // prevent armatures from being translucent
+            for tab in tabs {
+                tab.selections.bone_ids = vec![];
+            }
         }
         Events::DuplicateSceneArmature => {
             cutscene
                 .armatures
                 .push(cutscene.armatures[value as usize].clone());
 
-            // reset buffers, so they don't stickA:w
+            // reset buffers, so they don't stick
             cutscene.armatures.last_mut().unwrap().bone_buffer.index = None;
             cutscene.armatures.last_mut().unwrap().bone_buffer.vertex = None;
         }
@@ -1606,6 +1611,9 @@ pub fn simple_event(
                     }
                 }
             }
+        }
+        Events::RenameSceneArm => {
+            cutscene.armatures[value as usize].name = str_value;
         }
         _ => {}
     }
