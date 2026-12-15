@@ -3330,7 +3330,7 @@ impl Cutscene {
     }
 
     pub fn animate(&mut self) {
-        if self.animation.keyframes.len() == 0 {
+        if !self.animating || self.animation.keyframes.len() == 0 {
             for arm in &mut self.armatures {
                 arm.anim_pos = arm.pos;
             }

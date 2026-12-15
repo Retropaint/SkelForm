@@ -1589,9 +1589,14 @@ pub fn simple_event(
                 .armatures
                 .push(cutscene.armatures[value as usize].clone());
 
+            // give new ID to this duplicate
+            let ids = cutscene.armatures.iter().map(|arm| arm.id).collect();
+            let arm = &mut cutscene.armatures.last_mut().unwrap();
+            arm.id = generate_id(ids);
+
             // reset buffers, so they don't stick
-            cutscene.armatures.last_mut().unwrap().bone_buffer.index = None;
-            cutscene.armatures.last_mut().unwrap().bone_buffer.vertex = None;
+            arm.bone_buffer.index = None;
+            arm.bone_buffer.vertex = None;
         }
         Events::IncrementFrame => {
             let tab = &mut tabs[ui.sel_tab];
