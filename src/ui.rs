@@ -297,6 +297,7 @@ pub fn draw(
             &edit_mode,
             &tabs[shared_ui.sel_tab].camera,
             &tabs[shared_ui.sel_tab].armature.animations,
+            &None,
             &tabs[shared_ui.sel_tab].armature.bones,
         ));
     }
