@@ -2643,7 +2643,8 @@ pub fn set_buffers_dirty(renderer: &mut Renderer, event: &crate::Events) {
         | E::SwitchToArmature
         | E::RemoveTab
         | E::MoveTab
-        | E::EditCutsceneEditorCamera => {
+        | E::EditCutsceneEditorCamera
+        | E::ToggleCutsceneMode => {
             renderer.gridline_buffer.dirty = true;
         }
         _ => {}

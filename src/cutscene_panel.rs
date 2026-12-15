@@ -148,6 +148,7 @@ pub fn draw_hierarchy(
         }
         if button.clicked() {
             events.select_cutscene_armature(a);
+            shared_ui.last_selected = "scenearm".to_string();
         }
         if button.secondary_clicked() {
             shared_ui.context_menu.show(&format!("scenearm_{}", a));

@@ -376,7 +376,9 @@ pub fn draw(
                 .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
             scroll_area.show(ui, |ui| {
                 let last_selected = &shared_ui.last_selected;
-                if last_selected == "bone" {
+                if last_selected == "scenearm" && cutscene.sel_arm() != None {
+                    cutscene_armature_panel::draw(ui, shared_ui, cutscene.sel_arm().unwrap());
+                } else if last_selected == "bone" {
                     let bone = &selected_bone;
                     bone_panel::draw(
                         bone,
