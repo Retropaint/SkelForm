@@ -285,7 +285,7 @@ pub fn draw(
     }
 
     // render keyframe editor if in Animation mode
-    if edit_mode.anim_open || cutscene.open {
+    if (!cutscene.open && edit_mode.anim_open) || (cutscene.open && cutscene.animating) {
         let sel = &tabs[shared_ui.sel_tab].selections;
         let animations = if cutscene.open {
             &vec![cutscene.animation.clone()]
@@ -553,8 +553,8 @@ pub fn draw(
         );
     }
 
-    if !cutscene.open && tabs[shared_ui.sel_tab].armature.bones.len() > 0 {
-        animate_bar(context, shared_ui, edit_mode, events);
+    if tabs[shared_ui.sel_tab].armature.bones.len() > 0 || cutscene.open {
+        animate_bar(context, shared_ui, edit_mode, cutscene, events);
     }
 
     // check if mouse is on ui
@@ -1017,7 +1017,7 @@ pub fn kb_inputs(
         events.toggle_editing_pivot();
     }
     if input.consume_shortcut(&config.keys.toggle_animation) && armature.bones.len() > 0 {
-        events.toggle_anim_panel_open(if edit_mode.anim_open { 0 } else { 1 });
+        events.toggle_anim_panel_open(2);
     }
 
     let mod_key = &config.keys.edit_modifier.modifiers;
@@ -2506,6 +2506,7 @@ fn animate_bar(
     egui_ctx: &Context,
     shared_ui: &mut crate::Ui,
     edit_mode: &EditMode,
+    cutscene: &Cutscene,
     events: &mut EventState,
 ) {
     let window = egui::Window::new("Animating")
@@ -2520,11 +2521,16 @@ fn animate_bar(
     window.show(egui_ctx, |ui| {
         ui.horizontal(|ui| {
             let str_armature = &shared_ui.loc("armature_panel.heading");
-            if selection_button(str_armature, !edit_mode.anim_open, ui).clicked() {
+            let anim_open = if cutscene.open {
+                cutscene.animating
+            } else {
+                edit_mode.anim_open
+            };
+            if selection_button(str_armature, !anim_open, ui).clicked() {
                 events.toggle_anim_panel_open(0);
             }
             let str_animation = &shared_ui.loc("keyframe_editor.heading");
-            if selection_button(str_animation, edit_mode.anim_open, ui).clicked() {
+            if selection_button(str_animation, anim_open, ui).clicked() {
                 events.toggle_anim_panel_open(1);
             }
             shared_ui.anim_bar.scale = ui.min_rect().size().into();

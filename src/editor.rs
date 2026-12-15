@@ -634,12 +634,24 @@ pub fn simple_event(
             move_camera_with_zoom(camera, input, old_zoom);
         }
         Events::ToggleAnimPanelOpen => {
-            edit_mode.anim_open = value == 1.;
-            if !edit_mode.anim_open {
-                tabs[ui.sel_tab].selections.anim_frame = -1;
-            }
-            for anim in &mut tabs[ui.sel_tab].armature.animations {
-                anim.elapsed = None;
+            if cutscene.open {
+                if value != 2. {
+                    cutscene.animating = value == 1.;
+                } else {
+                    cutscene.animating = !cutscene.animating;
+                }
+            } else {
+                if value != 2. {
+                    edit_mode.anim_open = value == 1.;
+                } else {
+                    edit_mode.anim_open = !edit_mode.anim_open;
+                }
+                if !edit_mode.anim_open {
+                    tabs[ui.sel_tab].selections.anim_frame = -1;
+                }
+                for anim in &mut tabs[ui.sel_tab].armature.animations {
+                    anim.elapsed = None;
+                }
             }
         }
         Events::CancelPendingTexture => {

@@ -3299,6 +3299,8 @@ pub struct Cutscene {
     pub animation: Animation,
 
     #[serde(skip)]
+    pub animating: bool,
+    #[serde(skip)]
     pub open: bool,
     #[serde(skip)]
     pub editor_camera: Camera,
