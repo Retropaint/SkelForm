@@ -303,7 +303,7 @@ pub fn draw(
             &tabs[shared_ui.sel_tab].camera,
             animations,
             &tabs[shared_ui.sel_tab].armature.bones,
-            cutscene.open
+            cutscene
         ));
     }
 

@@ -3280,11 +3280,17 @@ impl ArmatureTab {
 
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq, Clone)]
 pub struct CutsceneArmature {
+    pub id: i32,
     pub name: String,
     pub filename: String,
     pub pos: Vec2,
     pub styles: Vec<usize>,
+
+    #[serde(skip_deserializing)]
     pub init_pos: Vec2,
+
+    #[serde(skip)]
+    pub anim_pos: Vec2,
     #[serde(skip)]
     pub bone_buffer: RenderBuffer,
     #[serde(skip)]
@@ -3313,6 +3319,8 @@ pub struct Cutscene {
     pub editor_camera: Camera,
     #[serde(skip)]
     pub sel_arm_idx: usize,
+    #[serde(skip)]
+    pub sel_anim_frame: i32,
 }
 
 impl Cutscene {

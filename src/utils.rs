@@ -1306,6 +1306,7 @@ pub fn import<R: Read + std::io::Seek>(
 
     // add to cutscene
     shared.cutscene.armatures.push(CutsceneArmature {
+        id: generate_id(shared.cutscene.armatures.iter().map(|a| a.id).collect()),
         name: temp_arm.filename(),
         filename: temp_arm.filename(),
         pos: Vec2::new(0., 0.),

@@ -20,7 +20,7 @@ pub fn draw<T: AnimListElement>(
     camera: &Camera,
     anims: &Vec<Animation>,
     elements: &Vec<T>,
-    cutscene_open: bool,
+    cutscene: &Cutscene,
 ) {
     let panel_id = "Keyframe";
     let panel = egui::TopBottomPanel::bottom(panel_id)
@@ -40,9 +40,10 @@ pub fn draw<T: AnimListElement>(
                 ui.set_height(full_height);
 
                 // animations list
-                if cutscene_open {
+                if cutscene.open {
+                    let frame = cutscene.sel_anim_frame;
                     timeline_editor(
-                        ui, selections, events, shared_ui, config, input, edit_mode, &anims[0],
+                        ui, 0, frame, events, shared_ui, config, input, edit_mode, &anims[0],
                         elements,
                     );
                 } else {
@@ -56,7 +57,12 @@ pub fn draw<T: AnimListElement>(
                         egui::Frame::new().show(ui, |ui| {
                             ui.vertical(|ui| {
                                 draw_animations_list(
-                                    ui, shared_ui, &anims, config, selections, events,
+                                    ui,
+                                    shared_ui,
+                                    &anims,
+                                    config,
+                                    selections.anim,
+                                    events,
                                 );
                             })
                         });
@@ -65,7 +71,15 @@ pub fn draw<T: AnimListElement>(
                     if selections.anim != usize::MAX {
                         let sel_anim = &anims[selections.anim];
                         timeline_editor(
-                            ui, selections, events, shared_ui, config, input, edit_mode, sel_anim,
+                            ui,
+                            selections.anim,
+                            selections.anim_frame,
+                            events,
+                            shared_ui,
+                            config,
+                            input,
+                            edit_mode,
+                            sel_anim,
                             elements,
                         );
                     }
@@ -84,7 +98,7 @@ fn draw_animations_list(
     shared_ui: &mut crate::Ui,
     anims: &Vec<Animation>,
     config: &Config,
-    selections: &crate::SelectionState,
+    sel_anim: usize,
     events: &mut EventState,
 ) {
     ui.horizontal(|ui| {
@@ -146,10 +160,10 @@ fn draw_animations_list(
                             if a == shared_ui.hovering_anim as usize {
                                 col += crate::Color::new(20, 20, 20, 0);
                             }
-                            if a == selections.anim {
+                            if a == sel_anim {
                                 col += crate::Color::new(20, 20, 20, 0);
                             }
-                            let cursor_icon = if selections.anim != a {
+                            let cursor_icon = if sel_anim != a {
                                 egui::CursorIcon::PointingHand
                             } else {
                                 egui::CursorIcon::Default
@@ -182,7 +196,7 @@ fn draw_animations_list(
                             }
                             if button.clicked() {
                                 // select animation if clicked
-                                if selections.anim != a {
+                                if sel_anim != a {
                                     events.select_anim(a);
                                 } else {
                                     shared_ui.rename_id = context_id.clone();
@@ -246,7 +260,8 @@ fn draw_animations_list(
 
 fn timeline_editor<T: AnimListElement>(
     ui: &mut egui::Ui,
-    selections: &SelectionState,
+    sel_anim: usize,
+    sel_anim_frame: i32,
     events: &mut EventState,
     shared_ui: &mut crate::Ui,
     config: &Config,
@@ -266,7 +281,6 @@ fn timeline_editor<T: AnimListElement>(
         // track the Y of bone change labels for their diamonds
         shared_ui.anim_element_labels = vec![];
 
-        let sel = selections.clone();
         let mut bones_list_height = 0.;
 
         // draw animated bones list
@@ -287,9 +301,13 @@ fn timeline_editor<T: AnimListElement>(
                 });
                 frame.show(ui, |ui| {
                     ui.vertical(|ui| {
-                        bones_list_height = draw_bones_list(
-                            ui, selections, config, shared_ui, events, &elements, anim,
-                        );
+                        //let sel_id = if selections.bone_ids.len() > 0 {
+                        //    selections.bone_ids[0]
+                        //} else {
+                        //    -1
+                        //};
+                        bones_list_height =
+                            draw_bones_list(ui, config, shared_ui, events, &elements, anim, -1);
                     });
                 });
             });
@@ -328,18 +346,34 @@ fn timeline_editor<T: AnimListElement>(
             ui.painter().rect_filled(rect, zero_corner, light_accent);
 
             if shared_ui.lines_x.len() > 0 {
-                draw_top_bar(
-                    ui, width, hitbox, shared_ui, selections, anim, config, events,
-                );
+                draw_top_bar(ui, width, hitbox, shared_ui, anim, config, events);
             }
 
             // The options bar has to be at the bottom, but it needs to be created first
             // so that the remaining height can be taken up by timeline graph.
             let timeline = ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
-                draw_bottom_bar(ui, selections, &config, &anim, shared_ui, events, edit_mode);
+                draw_bottom_bar(
+                    ui,
+                    sel_anim,
+                    sel_anim_frame,
+                    &config,
+                    &anim,
+                    shared_ui,
+                    events,
+                    edit_mode,
+                );
                 let blh = bones_list_height;
                 draw_timeline_graph(
-                    ui, width, hitbox, shared_ui, config, selections, anim, events, input, blh,
+                    ui,
+                    width,
+                    hitbox,
+                    shared_ui,
+                    config,
+                    sel_anim_frame,
+                    anim,
+                    events,
+                    input,
+                    blh,
                 );
             });
 
@@ -350,12 +384,12 @@ fn timeline_editor<T: AnimListElement>(
 
 pub fn draw_bones_list<T: AnimListElement>(
     ui: &mut egui::Ui,
-    selections: &SelectionState,
     config: &Config,
     shared_ui: &mut crate::Ui,
     events: &mut EventState,
     elements: &Vec<T>,
     anim: &Animation,
+    sel_id: i32,
 ) -> f32 {
     let scroll_area = egui::ScrollArea::vertical()
         .id_salt("bones_list")
@@ -377,7 +411,7 @@ pub fn draw_bones_list<T: AnimListElement>(
         for i in 0..keyframes.len() {
             let kf = &keyframes[i];
             let element = elements.iter().find(|b| b.id() == kf.bone_id).unwrap();
-            let highlighted = selections.bone_ids.len() != 0 && selections.sel_bone() == kf.bone_id;
+            let highlighted = sel_id == kf.bone_id;
 
             // bone header (name label & fold button)
             if last_bone_id != kf.bone_id {
@@ -473,7 +507,6 @@ pub fn draw_top_bar(
     width: f32,
     hitbox: f32,
     shared_ui: &mut crate::Ui,
-    selections: &SelectionState,
     anim: &Animation,
     config: &Config,
     events: &mut EventState,
@@ -656,7 +689,7 @@ pub fn draw_timeline_graph(
     hitbox: f32,
     shared_ui: &mut crate::Ui,
     config: &Config,
-    selections: &SelectionState,
+    sel_anim_frame: i32,
     anim: &Animation,
     events: &mut EventState,
     input: &InputStates,
@@ -693,14 +726,13 @@ pub fn draw_timeline_graph(
 
                 setup_frame_lines(ui, shared_ui, hitbox);
 
+                let frame = sel_anim_frame;
                 if shared_ui.anim_transitions {
-                    draw_transitions(
-                        ui, anim, shared_ui, config, events, input, selections, height,
-                    );
+                    draw_transitions(ui, anim, shared_ui, config, events, input, height, frame);
                 } else {
                     ui.set_height(ui.available_height().max(bone_list_height));
                     draw_frame_lines(
-                        ui, shared_ui, anim, config, input, selections, events, hitbox, cursor,
+                        ui, shared_ui, anim, config, input, frame, events, hitbox, cursor,
                     );
                 }
             });
@@ -717,8 +749,8 @@ pub fn draw_transitions(
     config: &Config,
     events: &mut EventState,
     input: &InputStates,
-    selections: &SelectionState,
     viewport_height: f32,
+    sel_anim_frame: i32,
 ) {
     let mut prev_frame = 0;
     let mut current_frame = 0;
@@ -784,21 +816,21 @@ pub fn draw_transitions(
         + if anim.elapsed != None {
             shared_ui.lines_x[anim.get_frame() as usize]
         } else {
-            shared_ui.lines_x[selections.anim_frame as usize]
+            shared_ui.lines_x[sel_anim_frame as usize]
         };
     ui.painter().vline(x, range, Stroke { width: 2., color });
 }
 
 pub fn draw_bottom_bar(
     ui: &mut egui::Ui,
-    selections: &SelectionState,
+    sel_anim: usize,
+    sel_anim_frame: i32,
     config: &Config,
     anim: &Animation,
     shared_ui: &mut crate::Ui,
     events: &mut EventState,
     edit_mode: &EditMode,
 ) {
-    let sel = selections.clone();
     egui::Frame::new().show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.set_height(20.);
@@ -836,7 +868,7 @@ pub fn draw_bottom_bar(
                     }
                 });
                 if pressed && shared_ui.rename_id == "" {
-                    events.toggle_anim_playing(selections.anim, anim.elapsed == None);
+                    events.toggle_anim_playing(sel_anim, anim.elapsed == None);
                 }
             });
 
@@ -857,14 +889,14 @@ pub fn draw_bottom_bar(
             ui.add_space(5.);
 
             // current frame input
-            let mut frame = selections.anim_frame;
+            let mut frame = sel_anim_frame;
             ui.add(
                 egui::DragValue::new(&mut frame)
                     .speed(0.1)
                     .update_while_editing(false),
             )
             .on_hover_text(&shared_ui.loc("keyframe_editor.frame"));
-            if frame != sel.anim_frame && frame >= 0 {
+            if frame != sel_anim_frame && sel_anim_frame >= 0 {
                 events.select_anim_frame(frame as usize, false, false);
             }
 
@@ -957,7 +989,7 @@ fn draw_frame_lines(
     anim: &Animation,
     config: &Config,
     input: &InputStates,
-    selections: &SelectionState,
+    sel_anim_frame: i32,
     events: &mut EventState,
     hitbox: f32,
     cursor: Vec2,
@@ -997,7 +1029,7 @@ fn draw_frame_lines(
         let cur = cursor;
         let is_in = can_hover && cur.x < x + hitbox && cur.x > x - hitbox && below_top_bar;
 
-        if selections.anim_frame as usize == i {
+        if sel_anim_frame as usize == i {
             selected_line_x = ui.min_rect().left() + x;
         } else if i != 0 && i % anim.fps as usize == 0 {
             color = color + egui::Color32::from_rgb(20, 20, 20);

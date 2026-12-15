@@ -58,7 +58,7 @@ pub fn iterate_events(
         };
     }
 
-    // save selected tab to copy buffer if this is a copy event
+    // save selected tab to copy buffer, if this is a copy event
     match event {
         E::CopyBone | E::CopySelectedKeyframes | E::GlobalCopy => {
             copy_buffer.tab_idx = ui.sel_tab;
@@ -68,7 +68,18 @@ pub fn iterate_events(
 
     if event == Events::MoveCutsceneArmature {
         if cutscene.sel_arm() != None {
-            cutscene.sel_arm_mut().unwrap().pos = Vec2::new(events.values[0], events.values[1]);
+            if !cutscene.animating {
+                cutscene.sel_arm_mut().unwrap().pos = Vec2::new(events.values[0], events.values[1]);
+            } else {
+                cutscene.animation.keyframes.push(Keyframe {
+                    frame: cutscene.sel_anim_frame as i32,
+                    bone_name: cutscene.sel_arm().unwrap().name.to_string(),
+                    bone_id: cutscene.sel_arm().unwrap().id,
+                    element: AnimElement::PositionX,
+                    value: events.values[0],
+                    ..Default::default()
+                })
+            }
         }
         events.events.remove(0);
         events.values.drain(0..=1);
@@ -449,12 +460,13 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::ToggleAnimPlaying {
-        if cutscene.open {
+        let anim = if cutscene.open {
+            &mut cutscene.animation
         } else {
-            let anim = &mut tabs[ui.sel_tab].armature.animations[events.values[0] as usize];
-            let playing = events.values[1] == 1.;
-            anim.elapsed = if playing { Some(Instant::now()) } else { None };
-        }
+            &mut tabs[ui.sel_tab].armature.animations[events.values[0] as usize]
+        };
+        let playing = events.values[1] == 1.;
+        anim.elapsed = if playing { Some(Instant::now()) } else { None };
 
         events.events.remove(0);
         events.values.drain(0..=1);
@@ -2808,6 +2820,7 @@ pub fn select_anim_frame(
     perma_shift: bool,
 ) {
     if cutscene.open {
+        cutscene.sel_anim_frame = frame;
     } else {
         let selected_anim = tabs[ui.sel_tab].selections.anim;
         let selected_bone_ids = tabs[ui.sel_tab].selections.bone_ids.clone();
