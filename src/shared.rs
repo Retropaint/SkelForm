@@ -3279,85 +3279,12 @@ pub struct CutsceneCamera {
     pub zoom: f32,
 }
 
-#[derive(PartialEq, serde::Serialize, serde::Deserialize, Clone, Default)]
-#[serde(default)]
-pub struct CutsceneAnimation {
-    pub id: i32,
-    pub name: String,
-    pub fps: i32,
-    pub keyframes: Vec<CutsceneKeyframe>,
-    #[serde(skip)]
-    pub elapsed: Option<Instant>,
-}
-
-#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq, Clone)]
-#[serde(default)]
-pub struct CutsceneKeyframe {
-    pub frame: i32,
-    pub actor: String,
-    #[serde(skip)]
-    pub actor_id: i32,
-    pub element: SceneAnimElement,
-    pub value: f32,
-    pub value_str: String,
-    #[serde(default = "default_neg_one")]
-    pub next_kf: i32,
-}
-
-pub trait EditorKeyframe {
-    fn frame(&self) -> i32;
-    fn target(&self) -> i32;
-    fn element(&self) -> u32;
-    fn value(&self) -> f32;
-    fn value_str(&self) -> &String;
-}
-
-impl EditorKeyframe for Keyframe {
-    fn frame(&self) -> i32 {
-        self.frame
-    }
-    fn target(&self) -> i32 {
-        self.bone_id
-    }
-    // Returns the AnimElement as an u32.
-    // Must be read via `AnimElement::from_repr()`.
-    fn element(&self) -> u32 {
-        self.element.clone() as u32
-    }
-    fn value(&self) -> f32 {
-        self.value
-    }
-    fn value_str(&self) -> &String {
-        &self.value_str
-    }
-}
-
-impl EditorKeyframe for CutsceneKeyframe {
-    fn frame(&self) -> i32 {
-        self.frame
-    }
-    fn target(&self) -> i32 {
-        self.actor_id
-    }
-    // Returns the SceneAnimElement as an u32.
-    // Must be read via `SceneAnimElement::from_repr()`.
-    fn element(&self) -> u32 {
-        self.element.clone() as u32
-    }
-    fn value(&self) -> f32 {
-        self.value
-    }
-    fn value_str(&self) -> &String {
-        &self.value_str
-    }
-}
-
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
     pub camera: CutsceneCamera,
-    pub animation: CutsceneAnimation,
+    pub animation: Animation,
 
     #[serde(skip)]
     pub open: bool,

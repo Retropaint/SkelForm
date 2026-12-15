@@ -19,7 +19,6 @@ pub fn draw<T: AnimListElement>(
     edit_mode: &EditMode,
     camera: &Camera,
     anims: &Vec<Animation>,
-    scene_anim: &Option<CutsceneAnimation>,
     elements: &Vec<T>,
 ) {
     let panel_id = "Keyframe";
@@ -54,8 +53,7 @@ pub fn draw<T: AnimListElement>(
                     });
                 });
 
-                if *scene_anim != None {
-                } else if selections.anim != usize::MAX {
+                if selections.anim != usize::MAX {
                     let sel_anim = &anims[selections.anim];
                     timeline_editor(
                         ui, selections, events, shared_ui, config, input, edit_mode, sel_anim,
