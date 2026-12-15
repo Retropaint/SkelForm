@@ -2520,10 +2520,12 @@ fn animate_bar(
         ));
     window.show(egui_ctx, |ui| {
         ui.horizontal(|ui| {
-            let str_armature = &shared_ui.loc("armature_panel.heading");
+            let str_armature;
             let anim_open = if cutscene.open {
+                str_armature = "Scene".to_string();
                 cutscene.animating
             } else {
+                str_armature = shared_ui.loc("armature_panel.heading");
                 edit_mode.anim_open
             };
             if selection_button(str_armature, !anim_open, ui).clicked() {
