@@ -3269,20 +3269,35 @@ pub struct CutsceneCamera {
     pub zoom: f32,
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
+#[derive(PartialEq, serde::Serialize, serde::Deserialize, Clone, Default)]
+#[serde(default)]
+pub struct CutsceneAnimation {
+    pub id: i32,
+    pub name: String,
+    pub fps: i32,
+    pub keyframes: Vec<CutsceneKeyframe>,
+    #[serde(skip)]
+    pub elapsed: Option<Instant>,
+}
+
+#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq, Clone)]
+#[serde(default)]
 pub struct CutsceneKeyframe {
     pub frame: u32,
     pub actor: String,
     pub element: String,
     pub value: f32,
     pub value_str: String,
+    #[serde(default = "default_neg_one")]
+    pub next_kf: i32,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
+#[serde(default)]
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
     pub camera: CutsceneCamera,
-    pub keyframes: Vec<CutsceneKeyframe>,
+    pub animation: CutsceneAnimation,
 
     #[serde(skip)]
     pub open: bool,

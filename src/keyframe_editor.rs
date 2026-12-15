@@ -19,7 +19,6 @@ pub fn draw<T: AnimListElement>(
     edit_mode: &EditMode,
     camera: &Camera,
     anims: &Vec<Animation>,
-    sel_anim: &Option<&Animation>,
     elements: &Vec<T>,
 ) {
     let panel_id = "Keyframe";
@@ -54,10 +53,11 @@ pub fn draw<T: AnimListElement>(
                     });
                 });
 
-                if selections.anim != usize::MAX && *sel_anim != None {
-                    let anim = &sel_anim.as_ref().unwrap();
+                if selections.anim != usize::MAX {
+                    let sel_anim = &anims[selections.anim];
                     timeline_editor(
-                        ui, selections, events, shared_ui, config, input, edit_mode, anim, elements,
+                        ui, selections, events, shared_ui, config, input, edit_mode, sel_anim,
+                        elements,
                     );
                 }
             });
