@@ -287,6 +287,11 @@ pub fn draw(
     // render keyframe editor if in Animation mode
     if edit_mode.anim_open || cutscene.open {
         let sel = &tabs[shared_ui.sel_tab].selections;
+        let animations = if cutscene.open {
+            &vec![cutscene.animation.clone()]
+        } else {
+            &tabs[shared_ui.sel_tab].armature.animations
+        };
         style_once!(keyframe_editor::draw(
             context,
             shared_ui,
@@ -296,8 +301,9 @@ pub fn draw(
             events,
             &edit_mode,
             &tabs[shared_ui.sel_tab].camera,
-            &tabs[shared_ui.sel_tab].armature.animations,
+            animations,
             &tabs[shared_ui.sel_tab].armature.bones,
+            cutscene.open
         ));
     }
 

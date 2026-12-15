@@ -2043,7 +2043,7 @@ pub struct TextureData {
     pub ui_img: Option<egui::TextureHandle>,
 }
 
-#[derive(PartialEq, serde::Serialize, serde::Deserialize, Clone, Default)]
+#[derive(PartialEq, serde::Serialize, serde::Deserialize, Clone)]
 #[serde(default)]
 pub struct Animation {
     pub name: String,
@@ -2052,6 +2052,18 @@ pub struct Animation {
     pub keyframes: Vec<Keyframe>,
     #[serde(skip)]
     pub elapsed: Option<Instant>,
+}
+
+impl Default for Animation {
+    fn default() -> Self {
+        Self {
+            name: "".to_string(),
+            id: 9,
+            fps: 60,
+            keyframes: vec![],
+            elapsed: None,
+        }
+    }
 }
 
 impl Animation {

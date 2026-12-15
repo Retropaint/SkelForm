@@ -20,6 +20,7 @@ pub fn draw<T: AnimListElement>(
     camera: &Camera,
     anims: &Vec<Animation>,
     elements: &Vec<T>,
+    cutscene_open: bool,
 ) {
     let panel_id = "Keyframe";
     let panel = egui::TopBottomPanel::bottom(panel_id)
@@ -39,26 +40,35 @@ pub fn draw<T: AnimListElement>(
                 ui.set_height(full_height);
 
                 // animations list
-                let resize = egui::Resize::default()
-                    .min_height(full_height) // make height unadjustable
-                    .max_height(full_height) //
-                    .default_width(175.)
-                    .max_width(300.)
-                    .with_stroke(false);
-                resize.show(ui, |ui| {
-                    egui::Frame::new().show(ui, |ui| {
-                        ui.vertical(|ui| {
-                            draw_animations_list(ui, shared_ui, &anims, config, selections, events);
-                        })
-                    });
-                });
-
-                if selections.anim != usize::MAX {
-                    let sel_anim = &anims[selections.anim];
+                if cutscene_open {
                     timeline_editor(
-                        ui, selections, events, shared_ui, config, input, edit_mode, sel_anim,
+                        ui, selections, events, shared_ui, config, input, edit_mode, &anims[0],
                         elements,
                     );
+                } else {
+                    let resize = egui::Resize::default()
+                        .min_height(full_height) // make height unadjustable
+                        .max_height(full_height) //
+                        .default_width(175.)
+                        .max_width(300.)
+                        .with_stroke(false);
+                    resize.show(ui, |ui| {
+                        egui::Frame::new().show(ui, |ui| {
+                            ui.vertical(|ui| {
+                                draw_animations_list(
+                                    ui, shared_ui, &anims, config, selections, events,
+                                );
+                            })
+                        });
+                    });
+
+                    if selections.anim != usize::MAX {
+                        let sel_anim = &anims[selections.anim];
+                        timeline_editor(
+                            ui, selections, events, shared_ui, config, input, edit_mode, sel_anim,
+                            elements,
+                        );
+                    }
                 }
             });
             shared_ui.keyframe_panel_rect = Some(ui.min_rect());
@@ -471,7 +481,6 @@ pub fn draw_top_bar(
     let scroll_area = egui::ScrollArea::horizontal()
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
         .scroll_offset(egui::Vec2::new(shared_ui.timeline_offset.x, 0.));
-    let sel = selections.clone();
 
     scroll_area.show(ui, |ui| {
         egui::Frame::new().show(ui, |ui| {
