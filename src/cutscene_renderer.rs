@@ -33,6 +33,6 @@ pub fn render(
     // move armature
     if input.left_down && !input.mouse_pressed_on_ui && cutscene.sel_arm() != None {
         let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
-        events.move_cutscene_armature(cutscene.sel_arm().unwrap().pos - vel);
+        events.move_cutscene_armature(cutscene.sel_arm().unwrap().anim_pos - vel);
     }
 }

@@ -2108,7 +2108,7 @@ impl Animation {
     }
 
     pub fn check_reset_elapsed(&mut self) {
-        if self.get_frame() >= self.keyframes.last().unwrap().frame {
+        if self.elapsed != None && self.get_frame() >= self.keyframes.last().unwrap().frame {
             self.elapsed = Some(Instant::now());
         }
     }
@@ -3330,14 +3330,28 @@ impl Cutscene {
     }
 
     pub fn animate(&mut self) {
+        if self.animation.keyframes.len() == 0 {
+            for arm in &mut self.armatures {
+                arm.anim_pos = arm.pos;
+            }
+            return;
+        }
+
+        let frame = if self.animation.elapsed != None {
+            self.animation.get_frame()
+        } else {
+            self.sel_anim_frame
+        };
+
         for arm in &mut self.armatures {
             arm.anim_pos.x = self.animation.interpolate_keyframes(
                 arm.id,
                 AnimElement::PositionX,
                 arm.pos.x,
-                self.animation.get_frame(),
+                frame,
             );
         }
+        self.animation.check_reset_elapsed();
     }
 }
 

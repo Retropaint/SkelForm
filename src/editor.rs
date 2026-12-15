@@ -1,3 +1,4 @@
+use crate::utils::interp_preset;
 use crate::*;
 use armature_window::get_all_children;
 use image::DynamicImage;
@@ -71,13 +72,20 @@ pub fn iterate_events(
             if !cutscene.animating {
                 cutscene.sel_arm_mut().unwrap().pos = Vec2::new(events.values[0], events.values[1]);
             } else {
-                cutscene.animation.keyframes.push(Keyframe {
-                    frame: cutscene.sel_anim_frame as i32,
-                    bone_id: cutscene.sel_arm().unwrap().id,
-                    element: AnimElement::PositionX,
-                    value: events.values[0],
-                    ..Default::default()
-                })
+                let id = cutscene.sel_arm().unwrap().id;
+                let sel_frame = cutscene.sel_anim_frame;
+                type AE = AnimElement;
+                let anim = &mut cutscene.animation;
+
+                // get or create keyframe in this frame, and set its value
+                let frame = anim.check_if_in_keyframe(id, sel_frame, AE::PositionX).1;
+                anim.keyframes[frame].value = events.values[0];
+                anim.keyframes[frame].value_str = "".to_string();
+
+                // get or create keyframe in this frame, and set its value
+                let frame = anim.check_if_in_keyframe(id, sel_frame, AE::PositionY).1;
+                anim.keyframes[frame].value = events.values[1];
+                anim.keyframes[frame].value_str = "".to_string();
             }
         }
         events.events.remove(0);
