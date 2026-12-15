@@ -67,7 +67,48 @@ pub fn iterate_events(
         _ => {}
     }
 
-    if event == Events::MoveCutsceneArmature {
+    if event == Events::EditSceneArm {
+        // edit requested field
+        let actor_id = events.values[0] as i32;
+        let value = events.values[2];
+        let element = AnimElement::from_repr(events.values[1] as usize).unwrap();
+        let mut init_value = 0.;
+        let arm = cutscene.arm_mut(actor_id).unwrap();
+        match element {
+            AnimElement::PositionX => {
+                init_value = arm.pos.x;
+                arm.pos.x = value;
+            }
+            AnimElement::PositionY => {
+                init_value = arm.pos.y;
+                arm.pos.y = value;
+            }
+            _ => {}
+        }
+
+        if cutscene.animating {
+            let anim = &mut cutscene.animation;
+
+            // get or create keyframe in this frame, and set its value
+            let anim_frame = events.values[3] as i32;
+            let kf = anim
+                .check_if_in_keyframe(actor_id, anim_frame, element.clone())
+                .1;
+            anim.keyframes[kf].value = value;
+            anim.keyframes[kf].value_str = "".to_string();
+
+            // get or create keyframe in this frame, and set its value
+            let (has_0th, frame0) = anim.check_if_in_keyframe(actor_id, 0, element);
+            if !has_0th {
+                anim.keyframes[frame0].value = init_value;
+                anim.keyframes[frame0].value_str = "".to_string();
+            }
+        }
+
+        events.events.remove(0);
+        events.values.drain(0..=3);
+        events.str_values.remove(0);
+    } else if event == Events::MoveCutsceneArmature {
         if cutscene.sel_arm() != None {
             if !cutscene.animating {
                 cutscene.sel_arm_mut().unwrap().pos = Vec2::new(events.values[0], events.values[1]);
@@ -2097,21 +2138,13 @@ fn edit_bone(
         return;
     }
 
-    macro_rules! check_kf {
-        ($kf:expr) => {
-            $kf.frame == 0 && $kf.element == element && $kf.bone_id == bone_id
-        };
-    }
-
     let anim = &mut armature.animations;
 
     // QoL: create first keyframe with the initial field
-    let has_0th = anim[anim_id].keyframes.iter().find(|kf| check_kf!(kf)) != None;
+    let (has_0th, frame0) = anim[anim_id].check_if_in_keyframe(bone_id, 0, element.clone());
     if anim_frame != 0 && !has_0th {
-        anim[anim_id].check_if_in_keyframe(bone_id, 0, element.clone());
-        let mut oth_frame = anim[anim_id].keyframes.iter_mut().find(|kf| check_kf!(kf));
-        oth_frame.as_mut().unwrap().value = init_value;
-        oth_frame.as_mut().unwrap().value_str = init_value_str;
+        anim[anim_id].keyframes[frame0].value = init_value;
+        anim[anim_id].keyframes[frame0].value_str = init_value_str;
     }
 
     // get or create keyframe in this frame, and set its value

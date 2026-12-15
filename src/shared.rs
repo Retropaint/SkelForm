@@ -2631,6 +2631,7 @@ pub enum Events {
     IncrementFrame,
     IncrementKeyframe,
     RenameSceneArm,
+    EditSceneArm,
 }
 
 enum_string!(Events);
@@ -3080,6 +3081,22 @@ impl EventState {
         self.values.push(idx as f32);
         self.str_values.push(name)
     }
+
+    pub fn edit_scene_arm(
+        &mut self,
+        target_id: i32,
+        element: &AnimElement,
+        value: f32,
+        value_str: &str,
+        anim_frame: i32,
+    ) {
+        self.events.push(Events::EditSceneArm);
+        self.values.push(target_id as f32);
+        self.values.push((element.clone() as usize) as f32);
+        self.values.push(value as f32);
+        self.values.push(anim_frame as f32);
+        self.str_values.push(value_str.to_string());
+    }
 }
 
 #[derive(Default, Clone)]
@@ -3329,6 +3346,10 @@ impl Cutscene {
         Some(&mut self.armatures[self.sel_arm_idx])
     }
 
+    pub fn arm_mut(&mut self, id: i32) -> Option<&mut CutsceneArmature> {
+        self.armatures.iter_mut().find(|a| a.id == id)
+    }
+
     pub fn animate(&mut self) {
         if !self.animating || self.animation.keyframes.len() == 0 {
             for arm in &mut self.armatures {
@@ -3343,13 +3364,11 @@ impl Cutscene {
             self.sel_anim_frame
         };
 
+        type AE = AnimElement;
         for arm in &mut self.armatures {
-            arm.anim_pos.x = self.animation.interpolate_keyframes(
-                arm.id,
-                AnimElement::PositionX,
-                arm.pos.x,
-                frame,
-            );
+            let anim = &self.animation;
+            arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
+            arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
         }
         self.animation.check_reset_elapsed();
     }

@@ -1,5 +1,5 @@
 use crate::{
-    shared::{Cutscene, CutsceneArmature, EventState, Vec2},
+    shared::{AnimElement, Cutscene, CutsceneArmature, EventState, Vec2},
     ui::{EguiUi, TextInputOptions},
 };
 
@@ -31,21 +31,23 @@ pub fn draw(
         ui.label("Position:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let pos = scenearm.anim_pos;
+            let frame = cutscene.sel_anim_frame;
+            let arm_id = cutscene.sel_arm().unwrap().id;
 
-            // position X
+            // position Y
             let (edited, value, _) =
                 ui.float_input("scenearmY".to_string(), shared_ui, pos.y, 1., None);
             ui.label("Y:");
             if edited {
-                events.move_cutscene_armature(Vec2::new(pos.x, value));
+                events.edit_scene_arm(arm_id, &AnimElement::PositionY, value, "", frame);
             }
 
-            // position Y
+            // position X
             let (edited, value, _) =
                 ui.float_input("scenearmX".to_string(), shared_ui, pos.x, 1., None);
             ui.label("X:");
             if edited {
-                events.move_cutscene_armature(Vec2::new(value, pos.y));
+                events.edit_scene_arm(arm_id, &AnimElement::PositionX, value, "", frame);
             }
         });
     });
