@@ -1618,9 +1618,24 @@ pub fn simple_event(
         }
         Events::IncrementFrame => {
             let tab = &mut tabs[ui.sel_tab];
-            let mut sel_frame = tab.selections.anim_frame;
+
+            let last_frame;
+            let mut sel_frame;
+            if cutscene.open {
+                if cutscene.animation.keyframes.is_empty() {
+                    return;
+                }
+                last_frame = cutscene.animation.keyframes.last().unwrap().frame;
+                sel_frame = cutscene.sel_anim_frame
+            } else {
+                if tab.sel_anim().is_none() || tab.sel_anim().unwrap().keyframes.is_empty() {
+                    return;
+                }
+                last_frame = tab.sel_anim().unwrap().keyframes.last().unwrap().frame;
+                sel_frame = tab.selections.anim_frame
+            };
             sel_frame += value as i32;
-            let last_frame = tab.sel_anim().unwrap().keyframes.last().unwrap().frame;
+
             if sel_frame > last_frame {
                 sel_frame = 0;
             } else if sel_frame < 0 {
@@ -1632,10 +1647,28 @@ pub fn simple_event(
             );
         }
         Events::IncrementKeyframe => {
+            let tab = &mut tabs[ui.sel_tab];
+
+            let anim;
+            let sel_frame;
+            if cutscene.open {
+                if cutscene.animation.keyframes.is_empty() {
+                    return;
+                }
+                anim = &cutscene.animation;
+                sel_frame = cutscene.sel_anim_frame;
+            } else {
+                if tab.sel_anim().is_none() || tab.sel_anim().unwrap().keyframes.is_empty() {
+                    return;
+                }
+                sel_frame = tab.selections.anim_frame;
+                anim = &tabs[ui.sel_tab].sel_anim().unwrap();
+            };
+
             if value as i32 == 1 {
-                for k in 0..tabs[ui.sel_tab].sel_anim().unwrap().keyframes.len() {
-                    let frame = tabs[ui.sel_tab].sel_anim().unwrap().keyframes[k].frame;
-                    if frame > tabs[ui.sel_tab].selections.anim_frame {
+                for k in 0..anim.keyframes.len() {
+                    let frame = anim.keyframes[k].frame;
+                    if frame > sel_frame {
                         select_anim_frame(
                             cutscene, tabs, ui, edit_mode, input, frame, false, false,
                         );
@@ -1643,9 +1676,9 @@ pub fn simple_event(
                     }
                 }
             } else {
-                for k in (0..tabs[ui.sel_tab].sel_anim().unwrap().keyframes.len()).rev() {
-                    let frame = tabs[ui.sel_tab].sel_anim().unwrap().keyframes[k].frame;
-                    if frame < tabs[ui.sel_tab].selections.anim_frame {
+                for k in (0..anim.keyframes.len()).rev() {
+                    let frame = anim.keyframes[k].frame;
+                    if frame < sel_frame {
                         select_anim_frame(
                             cutscene, tabs, ui, edit_mode, input, frame, false, false,
                         );
