@@ -57,14 +57,21 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Animation:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let mut value = scenearm.anim_playing_anim.clone();
-            let dropdown = egui::ComboBox::new("playinganim", "").selected_text(&value);
+            let mut value = scenearm.anim_playing_anim;
+            let tab_arm = &tabs[scenearm.arm_idx].armature;
+            let name = if scenearm.anim_playing_anim == -1 {
+                "".to_string()
+            } else {
+                tab_arm.animations[value as usize].name.to_string()
+            };
+            let dropdown = egui::ComboBox::new("playinganim", "").selected_text(name);
             dropdown.show_ui(ui, |ui| {
-                let tab_arm = &tabs[scenearm.arm_idx].armature;
-                for anim in &tab_arm.animations {
-                    let button = ui.selectable_value(&mut value, anim.name.clone(), &anim.name);
+                for a in 0..tab_arm.animations.len() {
+                    let button =
+                        ui.selectable_value(&mut value, a as i32, &tab_arm.animations[a].name);
                     if button.clicked() {
-                        events.edit_scene_arm(arm_id, &AnimElement::PlayingAnim, 0., &value, frame);
+                        let pa = &AnimElement::PlayingAnim;
+                        events.edit_scene_arm(arm_id, pa, value as f32, "", frame);
                     };
                 }
             });

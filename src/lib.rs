@@ -1043,7 +1043,7 @@ impl BackendRenderer {
         if shared.cutscene.open {
             // render cutscene
             shared.cutscene.editor_camera.window = shared.tabs[shared.ui.sel_tab].camera.window;
-            shared.cutscene.animate();
+            shared.cutscene.animate(&shared.tabs);
             cutscene_renderer::render(
                 &mut shared.renderer,
                 &shared.cutscene,

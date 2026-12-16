@@ -1313,6 +1313,7 @@ pub fn import<R: Read + std::io::Seek>(
         styles: vec![0],
         init_pos: Vec2::new(0., 0.),
         arm_idx: idx,
+        playing_anim: -1,
         ..Default::default()
     });
 

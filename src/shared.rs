@@ -3290,7 +3290,8 @@ pub struct CutsceneArmature {
     pub filename: String,
     pub pos: Vec2,
     pub styles: Vec<usize>,
-    pub playing_anim: String,
+    #[serde(default = "default_neg_one")]
+    pub playing_anim: i32,
 
     // Since armatures are referenced via index and they can be duplicated
     // in a cutscene, they need to keep their own bone states.
@@ -3302,7 +3303,7 @@ pub struct CutsceneArmature {
     #[serde(skip)]
     pub anim_pos: Vec2,
     #[serde(skip)]
-    pub anim_playing_anim: String,
+    pub anim_playing_anim: i32,
 
     #[serde(skip)]
     pub bone_buffer: RenderBuffer,
@@ -3355,12 +3356,12 @@ impl Cutscene {
         self.armatures.iter_mut().find(|a| a.id == id)
     }
 
-    pub fn animate(&mut self) {
+    pub fn animate(&mut self, tabs: &Vec<ArmatureTab>) {
         if !self.animating || self.animation.keyframes.len() == 0 {
             // armature isn't being animated - reset to scene fields
             for arm in &mut self.armatures {
                 arm.anim_pos = arm.pos;
-                arm.anim_playing_anim = arm.playing_anim.clone();
+                arm.anim_playing_anim = arm.playing_anim;
             }
             return;
         }
@@ -3374,6 +3375,17 @@ impl Cutscene {
         type AE = AnimElement;
         let kfs = &self.animation.keyframes;
         for arm in &mut self.armatures {
+            macro_rules! prev_frame {
+                ($element:expr, $default:expr) => {{
+                    let prev = utils::get_prev_frame(frame, kfs, arm.id, &$element);
+                    if prev != usize::MAX {
+                        self.animation.keyframes[prev].value
+                    } else {
+                        $default as f32
+                    }
+                }};
+            }
+
             macro_rules! prev_str {
                 ($element:expr, $default:expr) => {{
                     let prev = utils::get_prev_frame(frame, kfs, arm.id, &$element);
@@ -3385,10 +3397,12 @@ impl Cutscene {
                 }};
             }
 
+            let anim_idx = arm.playing_anim as usize;
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
-            arm.anim_playing_anim = prev_str!(AE::PlayingAnim, arm.playing_anim.clone());
+            arm.anim_playing_anim = prev_frame!(AE::PlayingAnim, arm.playing_anim) as i32;
+            arm.animated_bones = tabs[arm.arm_idx].armature.get_animated_bones(anim_idx, 0);
         }
         self.animation.check_reset_elapsed();
     }

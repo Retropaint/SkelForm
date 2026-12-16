@@ -86,8 +86,8 @@ pub fn iterate_events(
                 arm.pos.y = value;
             }
             AnimElement::PlayingAnim => {
-                init_value_str = arm.playing_anim.clone();
-                arm.playing_anim = value_str.clone();
+                init_value = arm.playing_anim as f32;
+                arm.playing_anim = value as i32;
             }
             _ => {}
         }
