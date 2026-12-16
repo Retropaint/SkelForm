@@ -459,7 +459,8 @@
       "TintB": "Blue Tint",
       "TintA": "Alpha Tint",
       "IkMode": "IK Mode",
-      "MimicTarget": "Mimic Target"
+      "MimicTarget": "Mimic Target",
+      "PlayingAnim": "Animation"
     }
   },
   "keyframe_panel": {

@@ -2250,6 +2250,8 @@ pub enum AnimElement {
      /* M */ PivotRot, // NA
      /* N */ PivotScaleX, // NA
      /* O */ PivotScaleY, // NA
+
+     PlayingAnim // CU
 }
 
 // iterable anim change icons IDs
@@ -3302,6 +3304,7 @@ pub struct CutsceneArmature {
     pub filename: String,
     pub pos: Vec2,
     pub styles: Vec<usize>,
+    pub playing_anim: String,
 
     // Since armatures are referenced via index and they can be duplicated
     // in a cutscene, they need to keep their own bone states.
@@ -3312,6 +3315,9 @@ pub struct CutsceneArmature {
 
     #[serde(skip)]
     pub anim_pos: Vec2,
+    #[serde(skip)]
+    pub anim_playing_anim: String,
+
     #[serde(skip)]
     pub bone_buffer: RenderBuffer,
     #[serde(skip)]
@@ -3365,8 +3371,10 @@ impl Cutscene {
 
     pub fn animate(&mut self) {
         if !self.animating || self.animation.keyframes.len() == 0 {
+            // armature isn't being animated - reset to scene fields
             for arm in &mut self.armatures {
                 arm.anim_pos = arm.pos;
+                arm.anim_playing_anim = arm.playing_anim.clone();
             }
             return;
         }
@@ -3378,10 +3386,23 @@ impl Cutscene {
         };
 
         type AE = AnimElement;
+        let kfs = &self.animation.keyframes;
         for arm in &mut self.armatures {
+            macro_rules! prev_str {
+                ($element:expr, $default:expr) => {{
+                    let prev = utils::get_prev_frame(frame, kfs, arm.id, &$element);
+                    if prev != usize::MAX {
+                        self.animation.keyframes[prev].value_str.clone()
+                    } else {
+                        $default
+                    }
+                }};
+            }
+
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
+            arm.anim_playing_anim = prev_str!(AE::PlayingAnim, arm.playing_anim.clone());
         }
         self.animation.check_reset_elapsed();
     }

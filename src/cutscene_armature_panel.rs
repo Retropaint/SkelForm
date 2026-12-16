@@ -1,5 +1,5 @@
 use crate::{
-    shared::{AnimElement, Cutscene, CutsceneArmature, EventState, Vec2},
+    shared::{AnimElement, ArmatureTab, Cutscene, CutsceneArmature, EventState, Vec2},
     ui::{EguiUi, TextInputOptions},
 };
 
@@ -9,7 +9,11 @@ pub fn draw(
     cutscene: &Cutscene,
     scenearm: &CutsceneArmature,
     events: &mut EventState,
+    tabs: &Vec<ArmatureTab>,
 ) {
+    let frame = cutscene.sel_anim_frame;
+    let arm_id = cutscene.sel_arm().unwrap().id;
+
     ui.heading("Armature");
     ui.separator();
 
@@ -31,8 +35,6 @@ pub fn draw(
         ui.label("Position:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let pos = scenearm.anim_pos;
-            let frame = cutscene.sel_anim_frame;
-            let arm_id = cutscene.sel_arm().unwrap().id;
 
             // position Y
             let (edited, value, _) =
@@ -49,6 +51,23 @@ pub fn draw(
             if edited {
                 events.edit_scene_arm(arm_id, &AnimElement::PositionX, value, "", frame);
             }
+        });
+    });
+
+    ui.horizontal(|ui| {
+        ui.label("Animation:");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let mut value = scenearm.anim_playing_anim.clone();
+            let dropdown = egui::ComboBox::new("playinganim", "").selected_text(&value);
+            dropdown.show_ui(ui, |ui| {
+                let tab_arm = &tabs[scenearm.arm_idx].armature;
+                for anim in &tab_arm.animations {
+                    let button = ui.selectable_value(&mut value, anim.name.clone(), &anim.name);
+                    if button.clicked() {
+                        events.edit_scene_arm(arm_id, &AnimElement::PlayingAnim, 0., &value, frame);
+                    };
+                }
+            });
         });
     });
 }

@@ -378,7 +378,7 @@ pub fn draw(
                 let last_selected = &shared_ui.last_selected;
                 if last_selected == "scenearm" && cutscene.sel_arm() != None {
                     let sel_arm = cutscene.sel_arm().unwrap();
-                    cutscene_armature_panel::draw(ui, shared_ui, cutscene, sel_arm, events);
+                    cutscene_armature_panel::draw(ui, shared_ui, cutscene, sel_arm, events, tabs);
                 } else if last_selected == "bone" {
                     let bone = &selected_bone;
                     bone_panel::draw(

@@ -71,8 +71,10 @@ pub fn iterate_events(
         // edit requested field
         let actor_id = events.values[0] as i32;
         let value = events.values[2];
+        let value_str = &events.str_values[0];
         let element = AnimElement::from_repr(events.values[1] as usize).unwrap();
         let mut init_value = 0.;
+        let mut init_value_str = "".to_string();
         let arm = cutscene.arm_mut(actor_id).unwrap();
         match element {
             AnimElement::PositionX => {
@@ -82,6 +84,10 @@ pub fn iterate_events(
             AnimElement::PositionY => {
                 init_value = arm.pos.y;
                 arm.pos.y = value;
+            }
+            AnimElement::PlayingAnim => {
+                init_value_str = arm.playing_anim.clone();
+                arm.playing_anim = value_str.clone();
             }
             _ => {}
         }
@@ -95,13 +101,13 @@ pub fn iterate_events(
                 .check_if_in_keyframe(actor_id, anim_frame, element.clone())
                 .1;
             anim.keyframes[kf].value = value;
-            anim.keyframes[kf].value_str = "".to_string();
+            anim.keyframes[kf].value_str = value_str.clone();
 
             // get or create keyframe in this frame, and set its value
             let (has_0th, frame0) = anim.check_if_in_keyframe(actor_id, 0, element);
             if !has_0th {
                 anim.keyframes[frame0].value = init_value;
-                anim.keyframes[frame0].value_str = "".to_string();
+                anim.keyframes[frame0].value_str = init_value_str;
             }
         }
 
@@ -2142,6 +2148,7 @@ fn edit_bone(
         AnimElement::PivotRot => set!(bone.pivot_rot, f32),
         AnimElement::PivotScaleX => set!(bone.pivot_scale.x, f32),
         AnimElement::PivotScaleY => set!(bone.pivot_scale.y, f32),
+        AnimElement::PlayingAnim => {}
     };
 
     if anim_frame == -1 {
