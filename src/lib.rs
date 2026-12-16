@@ -1034,10 +1034,7 @@ impl BackendRenderer {
                 }
             }
         } else {
-            renderer::construction(
-                &mut shared.renderer.temp_arm.bones,
-                &shared.tabs[shared.ui.sel_tab].armature.try_anim_bones(),
-            );
+            renderer::construction(&mut shared.renderer.temp_arm.bones);
         }
 
         if shared.cutscene.open {

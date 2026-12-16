@@ -18,10 +18,22 @@ pub fn render(
 
     // render armatures
     for a in 0..cutscene.armatures.len() {
-        let tab = &tabs[cutscene.armatures[a].arm_idx];
-        let pos = cutscene.armatures[a].anim_pos;
-        let buffer = &cutscene.armatures[a].bone_buffer;
-        utils::render_armature(queue, render_pass, tab, camera, &config, 1., pos, buffer);
+        let scenearm = &cutscene.armatures[a];
+        let tab = &tabs[scenearm.arm_idx];
+        let pos = scenearm.anim_pos;
+        let buffer = &scenearm.bone_buffer;
+        let anim_bones = &scenearm.animated_bones;
+        utils::render_scene_arm(
+            queue,
+            render_pass,
+            tab,
+            anim_bones,
+            camera,
+            &config,
+            1.,
+            pos,
+            buffer,
+        );
     }
 
     // move camera

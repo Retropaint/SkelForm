@@ -2031,8 +2031,8 @@ pub struct TextureData {
 #[derive(PartialEq, serde::Serialize, serde::Deserialize, Clone)]
 #[serde(default)]
 pub struct Animation {
-    pub name: String,
     pub id: i32,
+    pub name: String,
     pub fps: i32,
     pub keyframes: Vec<Keyframe>,
     #[serde(skip)]
@@ -3397,12 +3397,15 @@ impl Cutscene {
                 }};
             }
 
-            let anim_idx = arm.playing_anim as usize;
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
             arm.anim_playing_anim = prev_frame!(AE::PlayingAnim, arm.playing_anim) as i32;
-            arm.animated_bones = tabs[arm.arm_idx].armature.get_animated_bones(anim_idx, 0);
+            if arm.anim_playing_anim != -1 {
+                arm.animated_bones = tabs[arm.arm_idx]
+                    .armature
+                    .get_animated_bones(arm.anim_playing_anim as usize, frame);
+            }
         }
         self.animation.check_reset_elapsed();
     }

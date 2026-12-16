@@ -68,10 +68,7 @@ pub fn render(
         let anim_frame = keyframes[idx.unwrap_or_else(|| 1) - 1].frame;
         prev_arm.animate_bones(anim, anim_frame, edit_mode.anim_open);
         prev_arm.bones = prev_arm.try_anim_bones().clone();
-        construction(
-            &mut prev_arm.bones,
-            &prev_arm.animated_bones.as_ref().unwrap(),
-        );
+        construction(&mut prev_arm.bones);
 
         // set up next onion
         next_arm.bones = tab.armature.bones.clone();
@@ -85,10 +82,7 @@ pub fn render(
 
         next_arm.animate_bones(anim, frame, edit_mode.anim_open);
         next_arm.bones = next_arm.try_anim_bones().clone();
-        construction(
-            &mut next_arm.bones,
-            &next_arm.animated_bones.as_ref().unwrap(),
-        );
+        construction(&mut next_arm.bones);
     }
 
     // get all children of selected bone(s)
@@ -836,7 +830,7 @@ fn tri_point(p: &Vec2, a: &Vec2, b: &Vec2, c: &Vec2) -> (f32, f32, f32, f32) {
 pub fn get_sprite_boundary(armature: &Armature, camera: &Camera) -> (Vec2, Vec2) {
     let mut temp_arm = Armature::default();
     temp_arm.bones = armature.bones.clone();
-    construction(&mut temp_arm.bones, &armature.bones);
+    construction(&mut temp_arm.bones);
     temp_arm.bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));
 
     let mut cam = camera.clone();
@@ -920,7 +914,9 @@ pub fn render_screenshot(
     );
 }
 
-pub fn construction(bones: &mut Vec<Bone>, og_bones: &Vec<Bone>) {
+pub fn construction(bones: &mut Vec<Bone>) {
+    let og_bones = bones.clone();
+
     inheritance(bones, &std::collections::HashMap::new(), &vec![]);
 
     let mut ik_rot: std::collections::HashMap<i32, f32> = std::collections::HashMap::new();
@@ -970,7 +966,7 @@ pub fn construction(bones: &mut Vec<Bone>, og_bones: &Vec<Bone>) {
 
 // Runtime Construct(), with physics included.
 // `og_bones` is mutable to allow for physics to persist.
-pub fn runtime_construction(bones: &mut Vec<Bone>, og_bones: &mut Vec<Bone>) {
+pub fn runtime_construction(bones: &mut Vec<Bone>, arm_bones: &mut Vec<Bone>) {
     inheritance(bones, &std::collections::HashMap::new(), &vec![]);
 
     let mut ik_rot: std::collections::HashMap<i32, f32> = std::collections::HashMap::new();
@@ -1012,14 +1008,14 @@ pub fn runtime_construction(bones: &mut Vec<Bone>, og_bones: &mut Vec<Bone>) {
     }
 
     // re-construct bones, accounting for rotations saved from IK
-    *bones = og_bones.clone();
+    *bones = arm_bones.clone();
     inheritance(bones, &ik_rot, &vec![]);
 
-    simulate_physics(og_bones, bones);
+    simulate_physics(arm_bones, bones);
 
     // re-construct bones, accounting for physics
-    *bones = og_bones.clone();
-    inheritance(bones, &ik_rot, &og_bones);
+    *bones = arm_bones.clone();
+    inheritance(bones, &ik_rot, &arm_bones);
 
     construct_verts(bones);
 }

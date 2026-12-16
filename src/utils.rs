@@ -602,8 +602,7 @@ pub fn prepare_files(
 
             let mut anim_arm = armature_copy.clone();
             anim_arm.bones = anim_arm.get_animated_bones(a, keyframe.frame);
-            let bones = anim_arm.bones.clone();
-            construction(&mut anim_arm.bones, &bones);
+            construction(&mut anim_arm.bones);
 
             let ifd = anim_arm.bones[root_idx.unwrap()].ik_family_id;
             let bones = &mut anim_arm.bones.iter_mut();
@@ -1840,10 +1839,49 @@ pub fn render_armature(
             bone.pos += offset;
         }
     }
-    renderer::construction(
-        &mut new_arm.bones,
-        &new_arm.animated_bones.as_ref().unwrap(),
+    renderer::construction(&mut new_arm.bones);
+    let sel = &tab.selections;
+    let armature = &tab.armature;
+    let tint = TintColor::new(1., 1., 1., opacity);
+    renderer::setup_world_verts(&mut new_arm, armature, &camera, &config, sel, &vec![], tint);
+
+    new_arm.bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));
+    draw_armature(
+        &new_arm,
+        &tab.armature,
+        false,
+        &tab.selections,
+        &queue,
+        render_pass,
+        &buffer,
+        &mut vec![],
+        true,
     );
+}
+
+pub fn render_scene_arm(
+    queue: &Queue,
+    render_pass: &mut wgpu::RenderPass,
+    tab: &ArmatureTab,
+    animated_bones: &Vec<Bone>,
+    camera: &Camera,
+    config: &Config,
+    opacity: f32,
+    offset: Vec2,
+    buffer: &RenderBuffer,
+) {
+    let mut new_arm = Armature {
+        bones: animated_bones.clone(),
+        animated_bones: Some(animated_bones.clone()),
+        ..Default::default()
+    };
+
+    for bone in new_arm.animated_bones.as_mut().unwrap() {
+        if bone.parent_id == -1 {
+            bone.pos += offset;
+        }
+    }
+    renderer::construction(&mut new_arm.bones);
     let sel = &tab.selections;
     let armature = &tab.armature;
     let tint = TintColor::new(1., 1., 1., opacity);
