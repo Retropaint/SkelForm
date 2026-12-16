@@ -1887,7 +1887,7 @@ impl Armature {
     }
 
     pub fn is_any_anim_playing(&self) -> bool {
-        self.animations.iter().find(|anim| anim.elapsed != None) != None
+        self.animations.iter().find(|anim| anim.is_playing()) != None
     }
 
     pub fn filename(&self) -> String {
@@ -2092,7 +2092,7 @@ impl Animation {
     }
 
     pub fn get_frame(&self) -> i32 {
-        if self.elapsed == None || self.keyframes.len() == 0 {
+        if !self.is_playing() || self.keyframes.len() == 0 {
             return 0;
         }
 
@@ -2108,7 +2108,7 @@ impl Animation {
     }
 
     pub fn check_reset_elapsed(&mut self) {
-        if self.elapsed != None && self.get_frame() >= self.keyframes.last().unwrap().frame {
+        if self.is_playing() && self.get_frame() >= self.keyframes.last().unwrap().frame {
             self.elapsed = Some(Instant::now());
         }
     }
@@ -2147,6 +2147,10 @@ impl Animation {
             self.keyframes[next].start_handle,
             self.keyframes[next].end_handle,
         )
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.elapsed != None
     }
 }
 
@@ -2191,7 +2195,8 @@ pub enum HandlePreset {
 enum_string!(HandlePreset);
 
 // Despite the name, not all of these are animatable.
-// Elements with NA are not animated.
+// NA - not animated
+// CU - Cutscene only
 #[derive(
     Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, Clone, Default, Debug, FromRepr
 )]
@@ -2224,16 +2229,6 @@ pub enum AnimElement {
      /* M */ PivotRot, // NA
      /* N */ PivotScaleX, // NA
      /* O */ PivotScaleY, // NA
-}
-
-#[derive(
-    Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, Clone, Default, Debug, FromRepr
-)]
-#[rustfmt::skip]
-pub enum SceneAnimElement {
-    #[default]
-     /* 0 */ PositionX,
-     /* 1 */ PositionY,
 }
 
 // iterable anim change icons IDs
@@ -2624,7 +2619,6 @@ pub enum Events {
     SetTabOpacity,
     SetTabPos,
     EditCutsceneEditorCamera,
-    MoveCutsceneArmature,
     SelectCutsceneArmature,
     ToggleCutsceneMode,
     DuplicateSceneArmature,
@@ -3064,12 +3058,6 @@ impl EventState {
         self.values.push(zoom as f32);
     }
 
-    pub fn move_cutscene_armature(&mut self, pos: Vec2) {
-        self.events.push(Events::MoveCutsceneArmature);
-        self.values.push(pos.x as f32);
-        self.values.push(pos.y as f32);
-    }
-
     pub fn toggle_cutscene_mode(&mut self, toggle: bool) {
         self.events.push(Events::ToggleCutsceneMode);
         self.values.push(if toggle { 1. } else { 0. });
@@ -3358,7 +3346,7 @@ impl Cutscene {
             return;
         }
 
-        let frame = if self.animation.elapsed != None {
+        let frame = if self.animation.is_playing() {
             self.animation.get_frame()
         } else {
             self.sel_anim_frame

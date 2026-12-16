@@ -213,12 +213,12 @@ fn draw_animations_list(
                                 let anim = &anims[a];
                                 let align = egui::Layout::right_to_left(egui::Align::Center);
                                 ui.with_layout(align, |ui| {
-                                    let icon = if anim.elapsed == None { "⏵" } else { "⏹" };
+                                    let icon = if !anim.is_playing() { "⏵" } else { "⏹" };
                                     let button = ui.skf_button(icon).on_hover_text(
                                         shared_ui.loc("keyframe_editor.play_tooltip"),
                                     );
                                     if button.clicked() {
-                                        events.toggle_anim_playing(a, anim.elapsed == None);
+                                        events.toggle_anim_playing(a, !anim.is_playing());
                                     }
                                     if button.secondary_clicked() {
                                         events.toggle_anim_playing(a, true);
@@ -813,7 +813,7 @@ pub fn draw_transitions(
     frameline_col += Color::new(20, 20, 20, 0);
     let color: egui::Color32 = frameline_col.into();
     let x = ui.min_rect().left()
-        + if anim.elapsed != None {
+        + if anim.is_playing() {
             shared_ui.lines_x[anim.get_frame() as usize]
         } else {
             shared_ui.lines_x[sel_anim_frame as usize]
@@ -842,7 +842,7 @@ pub fn draw_bottom_bar(
             );
 
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-                let play_str = if anim.elapsed != None {
+                let play_str = if anim.is_playing() {
                     &shared_ui.loc("keyframe_editor.pause")
                 } else {
                     &shared_ui.loc("keyframe_editor.play")
@@ -868,7 +868,7 @@ pub fn draw_bottom_bar(
                     }
                 });
                 if pressed && shared_ui.rename_id == "" {
-                    events.toggle_anim_playing(sel_anim, anim.elapsed == None);
+                    events.toggle_anim_playing(sel_anim, !anim.is_playing());
                 }
             });
 
@@ -1017,7 +1017,7 @@ fn draw_frame_lines(
         }
 
         // brighten frameline if current animation is playing, and on this frame
-        if i == anim.get_frame() as usize && anim.elapsed != None {
+        if i == anim.get_frame() as usize && anim.is_playing() {
             color = color + egui::Color32::from_rgb(60, 60, 60);
         }
 

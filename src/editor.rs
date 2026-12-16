@@ -108,29 +108,6 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=3);
         events.str_values.remove(0);
-    } else if event == Events::MoveCutsceneArmature {
-        if cutscene.sel_arm() != None {
-            if !cutscene.animating {
-                cutscene.sel_arm_mut().unwrap().pos = Vec2::new(events.values[0], events.values[1]);
-            } else {
-                let id = cutscene.sel_arm().unwrap().id;
-                let sel_frame = cutscene.sel_anim_frame;
-                type AE = AnimElement;
-                let anim = &mut cutscene.animation;
-
-                // get or create keyframe in this frame, and set its value
-                let frame = anim.check_if_in_keyframe(id, sel_frame, AE::PositionX).1;
-                anim.keyframes[frame].value = events.values[0];
-                anim.keyframes[frame].value_str = "".to_string();
-
-                // get or create keyframe in this frame, and set its value
-                let frame = anim.check_if_in_keyframe(id, sel_frame, AE::PositionY).1;
-                anim.keyframes[frame].value = events.values[1];
-                anim.keyframes[frame].value_str = "".to_string();
-            }
-        }
-        events.events.remove(0);
-        events.values.drain(0..=1);
     } else if event == Events::EditCutsceneEditorCamera {
         cutscene.editor_camera.pos = Vec2::new(events.values[0], events.values[1]);
         cutscene.editor_camera.zoom = MIN_ZOOM.max(events.values[2]);
@@ -1512,7 +1489,7 @@ pub fn simple_event(
         }
         Events::RestartAnims => {
             for anim in &mut tabs[ui.sel_tab].armature.animations {
-                if anim.elapsed != None {
+                if anim.is_playing() {
                     anim.elapsed = Some(Instant::now());
                 }
             }

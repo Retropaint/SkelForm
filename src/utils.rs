@@ -1682,7 +1682,7 @@ pub fn animate_bones(
         // runtime: playing animations (single & simultaneous)
         for a in 0..armature.animations.len() {
             let anim = &mut armature.animations[a];
-            if anim.elapsed == None {
+            if !anim.is_playing() {
                 continue;
             }
             let frame = anim.get_frame();
