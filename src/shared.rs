@@ -3173,15 +3173,10 @@ pub struct ArmatureTab {
 
 impl ArmatureTab {
     pub fn new_undo_bone(&mut self, bone_id: i32) {
+        let bones = &self.armature.bones;
         self.undo_states.undo_actions.push(Action {
             action: ActionType::Bone,
-            bones: vec![self
-                .armature
-                .bones
-                .iter()
-                .find(|b| b.id == bone_id)
-                .unwrap()
-                .clone()],
+            bones: vec![bones.iter().find(|b| b.id == bone_id).unwrap().clone()],
             ..Default::default()
         });
     }
@@ -3195,15 +3190,10 @@ impl ArmatureTab {
     }
 
     pub fn new_undo_style(&mut self, style_id: i32) {
+        let styles = &self.armature.styles;
         self.undo_states.undo_actions.push(Action {
             action: ActionType::Style,
-            styles: vec![self
-                .armature
-                .styles
-                .iter()
-                .find(|s| s.id == style_id)
-                .unwrap()
-                .clone()],
+            styles: vec![styles.iter().find(|s| s.id == style_id).unwrap().clone()],
             ..Default::default()
         });
     }
@@ -3241,17 +3231,13 @@ impl ArmatureTab {
     }
 
     pub fn sel_style(&self) -> Option<&Style> {
-        self.armature
-            .styles
-            .iter()
-            .find(|s| s.id == self.selections.style_id)
+        let styles = &self.armature.styles;
+        styles.iter().find(|s| s.id == self.selections.style_id)
     }
 
     pub fn sel_style_mut(&mut self) -> Option<&mut Style> {
-        self.armature
-            .styles
-            .iter_mut()
-            .find(|s| s.id == self.selections.style_id)
+        let styles = &mut self.armature.styles;
+        styles.iter_mut().find(|s| s.id == self.selections.style_id)
     }
 
     // return selected bone based on first bone_ids
