@@ -1577,7 +1577,28 @@ impl Armature {
         (new_bone, self.bones.len() - 1)
     }
 
-    pub fn animate(&self, anim_idx: usize, anim_frame: i32) -> Vec<Bone> {
+    pub fn animate_bones(&mut self, anim_idx: usize, anim_frame: i32, anim_open: bool) {
+        // start a fresh copy of bones, to prevent lingering from previous animations
+        self.animated_bones = None;
+
+        if self.is_any_anim_playing() {
+            // runtime: playing animations (single & simultaneous)
+            for a in 0..self.animations.len() {
+                let anim = &mut self.animations[a];
+                if !anim.is_playing() {
+                    continue;
+                }
+                let frame = anim.get_frame();
+                anim.check_reset_elapsed();
+                self.animated_bones = Some(self.get_animated_bones(a, frame));
+            }
+        } else if anim_open && anim_idx != usize::MAX && anim_frame != -1 {
+            // display the selected animation's frame
+            self.animated_bones = Some(self.get_animated_bones(anim_idx, anim_frame));
+        }
+    }
+
+    pub fn get_animated_bones(&self, anim_idx: usize, anim_frame: i32) -> Vec<Bone> {
         let mut bones = self.bones.clone();
 
         // ignore if this animation has no keyframes
@@ -3281,6 +3302,10 @@ pub struct CutsceneArmature {
     pub filename: String,
     pub pos: Vec2,
     pub styles: Vec<usize>,
+
+    // Since armatures are referenced via index and they can be duplicated
+    // in a cutscene, they need to keep their own bone states.
+    pub animated_bones: Vec<Bone>,
 
     #[serde(skip_deserializing)]
     pub init_pos: Vec2,

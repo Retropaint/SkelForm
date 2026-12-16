@@ -216,7 +216,7 @@ pub fn render_spritesheets(
             let all_frames = last_frame * shared_ui.anim_cycles;
             let mut new_arm = tab.armature.clone();
             for f in 0..all_frames {
-                new_arm.bones = tab.armature.animate(a, f % last_frame);
+                new_arm.bones = new_arm.get_animated_bones(a, f % last_frame);
                 let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera);
                 left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
                 right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
@@ -244,7 +244,7 @@ pub fn render_spritesheets(
             left_top = Vec2::new(f32::MAX, -f32::MAX);
             right_bot = Vec2::new(-f32::MAX, f32::MAX);
             for f in 0..all_frames {
-                new_arm.bones = tab.armature.animate(a, f % last_frame);
+                new_arm.bones = new_arm.get_animated_bones(a, f % last_frame);
                 let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera);
                 left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
                 right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
@@ -274,7 +274,7 @@ pub fn render_spritesheets(
                 }
             }
 
-            new_arm.bones = new_arm.animate(a, f % last_frame);
+            new_arm.bones = new_arm.get_animated_bones(a, f % last_frame);
             new_arm.animated_bones = Some(new_arm.bones.clone());
 
             // initialize non-mesh bone verts and indices
@@ -601,7 +601,7 @@ pub fn prepare_files(
             }
 
             let mut anim_arm = armature_copy.clone();
-            anim_arm.bones = anim_arm.animate(a, keyframe.frame);
+            anim_arm.bones = anim_arm.get_animated_bones(a, keyframe.frame);
             let bones = anim_arm.bones.clone();
             construction(&mut anim_arm.bones, &bones);
 
@@ -1666,32 +1666,6 @@ pub fn attempt_exit(undo_states: &UndoStates, config: &Config, ui: &mut Ui) {
         ui.donating_modal = true;
     } else if !ui.donating_modal {
         ui.exiting = true;
-    }
-}
-
-pub fn animate_bones(
-    armature: &mut Armature,
-    anim_idx: usize,
-    anim_frame: i32,
-    edit_mode: &EditMode,
-) {
-    // start a fresh copy of bones, to prevent lingering from previous animations
-    armature.animated_bones = None;
-
-    if armature.is_any_anim_playing() {
-        // runtime: playing animations (single & simultaneous)
-        for a in 0..armature.animations.len() {
-            let anim = &mut armature.animations[a];
-            if !anim.is_playing() {
-                continue;
-            }
-            let frame = anim.get_frame();
-            anim.check_reset_elapsed();
-            armature.animated_bones = Some(armature.animate(a, frame));
-        }
-    } else if edit_mode.anim_open && anim_idx != usize::MAX && anim_frame != -1 {
-        // display the selected animation's frame
-        armature.animated_bones = Some(armature.animate(anim_idx, anim_frame));
     }
 }
 

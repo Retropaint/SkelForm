@@ -967,7 +967,7 @@ impl BackendRenderer {
         let anim = shared.tabs[shared.ui.sel_tab].selections.anim;
         let frame = shared.tabs[shared.ui.sel_tab].selections.anim_frame;
         let tab = &mut shared.tabs[shared.ui.sel_tab].armature;
-        utils::animate_bones(tab, anim, frame, &shared.edit_mode);
+        tab.animate_bones(anim, frame, shared.edit_mode.anim_open);
         shared.renderer.temp_arm = Armature {
             bones: shared.sel_tab_mut().armature.try_anim_bones().clone(),
             ..Default::default()

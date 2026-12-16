@@ -66,7 +66,7 @@ pub fn render(
         let idx = keyframes.iter().position(|kf| kf.frame > sel.anim_frame);
         let anim = selections.anim;
         let anim_frame = keyframes[idx.unwrap_or_else(|| 1) - 1].frame;
-        utils::animate_bones(&mut prev_arm, anim, anim_frame, edit_mode);
+        prev_arm.animate_bones(anim, anim_frame, edit_mode.anim_open);
         prev_arm.bones = prev_arm.try_anim_bones().clone();
         construction(
             &mut prev_arm.bones,
@@ -82,7 +82,8 @@ pub fn render(
             } else {
                 0
             };
-        utils::animate_bones(&mut next_arm, anim, frame, edit_mode);
+
+        next_arm.animate_bones(anim, frame, edit_mode.anim_open);
         next_arm.bones = next_arm.try_anim_bones().clone();
         construction(
             &mut next_arm.bones,
