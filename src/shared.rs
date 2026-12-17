@@ -3400,11 +3400,16 @@ impl Cutscene {
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
+
+            // processing currently playing animation
             arm.anim_playing_anim = prev_frame!(AE::PlayingAnim, arm.playing_anim) as i32;
             if arm.anim_playing_anim != -1 {
-                arm.animated_bones = tabs[arm.arm_idx]
-                    .armature
-                    .get_animated_bones(arm.anim_playing_anim as usize, frame);
+                let init_frame =
+                    kfs[utils::get_prev_frame(frame, kfs, arm.id, &AE::PlayingAnim)].frame;
+                let playing_frame = frame - init_frame as i32;
+                let tab_arm = &tabs[arm.arm_idx].armature;
+                arm.animated_bones =
+                    tab_arm.get_animated_bones(arm.anim_playing_anim as usize, playing_frame);
             }
         }
         self.animation.check_reset_elapsed();
