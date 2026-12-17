@@ -34,27 +34,50 @@ pub fn iterate_events(
         last_event = event.clone();
 
         let style_id = tabs[ui.sel_tab].selections.style_id;
-        let anim = tabs[ui.sel_tab].selections.anim;
         let sel_bone = tabs[ui.sel_tab].selections.sel_bone();
 
-        #[rustfmt::skip]
         match last_event {
-            E::NewBone | E::DragBone | E::DeleteBone | E::PasteBone | E::RaiseGlobalZindex |
-            E::CreateBindBone | E::NewBonesFromTextures | E::CreateParentBone => {
-                tabs[ui.sel_tab].new_undo_bones()
-            }
+            E::NewBone
+            | E::DragBone
+            | E::DeleteBone
+            | E::PasteBone
+            | E::RaiseGlobalZindex
+            | E::CreateBindBone
+            | E::NewBonesFromTextures
+            | E::CreateParentBone => tabs[ui.sel_tab].new_undo_bones(),
             E::NewAnimation | E::DeleteAnim => tabs[ui.sel_tab].new_undo_anims(),
-            E::DeleteSelectedTextures       => tabs[ui.sel_tab].new_undo_style(style_id),
-            E::DeleteStyle | E::NewStyle    => tabs[ui.sel_tab].new_undo_styles(),
-            E::RenameStyle => if !ui.just_made_style { tabs[ui.sel_tab].new_undo_style(style_id); ui.just_made_style = false }
-            E::DeleteSelectedKeyframes | E::DeleteKeyframeLine | E::PasteKeyframesOnFrame |
-            E::AdjustKeyframesByFPS | E::AdjustKeyframesBySpeed => {
-                tabs[ui.sel_tab].new_undo_anim(anim)
+            E::DeleteSelectedTextures => tabs[ui.sel_tab].new_undo_style(style_id),
+            E::DeleteStyle | E::NewStyle => tabs[ui.sel_tab].new_undo_styles(),
+            E::RenameStyle => {
+                if !ui.just_made_style {
+                    tabs[ui.sel_tab].new_undo_style(style_id);
+                    ui.just_made_style = false
+                }
             }
-            E::ResetVertices | E::CenterBoneVerts | E::DeleteVertex |E::TraceBoneVerts |
-            E::NewVertex | E::DeleteTriangle => {
-                tabs[ui.sel_tab].new_undo_bone(sel_bone)
+            E::DeleteSelectedKeyframes
+            | E::DeleteKeyframeLine
+            | E::PasteKeyframesOnFrame
+            | E::AdjustKeyframesByFPS
+            | E::AdjustKeyframesBySpeed
+            | E::MoveSelectedKeyframes => {
+                let anim;
+                let undo;
+                if cutscene.open {
+                    anim = cutscene.animation.clone();
+                    undo = &mut cutscene.undo_states;
+                } else {
+                    anim = tabs[ui.sel_tab].sel_anim().unwrap().clone();
+                    undo = &mut tabs[ui.sel_tab].undo_states;
+                }
+
+                undo.new_undo_anim(&anim);
             }
+            E::ResetVertices
+            | E::CenterBoneVerts
+            | E::DeleteVertex
+            | E::TraceBoneVerts
+            | E::NewVertex
+            | E::DeleteTriangle => tabs[ui.sel_tab].new_undo_bone(sel_bone),
             _ => {}
         };
     }
@@ -1431,10 +1454,11 @@ pub fn simple_event(
                 return;
             }
 
-            let anim = tabs[ui.sel_tab].selections.anim;
-            tabs[ui.sel_tab].new_undo_anim(anim as usize);
-
-            let sel_anim = &mut tabs[ui.sel_tab].sel_anim_mut().unwrap();
+            let sel_anim = if cutscene.open {
+                &mut cutscene.animation
+            } else {
+                &mut tabs[ui.sel_tab].sel_anim_mut().unwrap()
+            };
 
             for skf in &mut ui.selected_keyframes {
                 // get difference between this frame and the frame being dragged
@@ -2881,47 +2905,57 @@ pub fn select_anim_frame(
     select_keyframes: bool,
     perma_shift: bool,
 ) {
+    let anim;
+    // remember last selected frame, for shift
+    let last_frame;
+
     if cutscene.open {
+        last_frame = cutscene.sel_anim_frame;
+        anim = &mut cutscene.animation;
+        let last_selected = ui.last_selected.clone();
+
+        // unselect most things
+        unselect_all(&mut tabs[ui.sel_tab].selections, edit_mode, ui);
         cutscene.sel_anim_frame = frame;
+        ui.last_selected = last_selected;
     } else {
+        last_frame = tabs[ui.sel_tab].selections.anim_frame;
         let selected_anim = tabs[ui.sel_tab].selections.anim;
         let selected_bone_ids = tabs[ui.sel_tab].selections.bone_ids.clone();
         let last_selected = ui.last_selected.clone();
+
+        // unselect most things
         unselect_all(&mut tabs[ui.sel_tab].selections, edit_mode, ui);
         tabs[ui.sel_tab].selections.anim = selected_anim;
         tabs[ui.sel_tab].selections.anim_frame = frame;
+        ui.last_selected = last_selected;
+        tabs[ui.sel_tab].selections.bone_ids = selected_bone_ids;
 
-        // select keyframes in this frame if requested
-        if select_keyframes {
-            ui.last_selected = "keyframe".to_string();
-            if !input.holding_mod && !input.holding_shift && !perma_shift {
-                ui.selected_keyframes = vec![];
-            }
-            if !input.holding_shift {
-                // select just this diamond's keyframes
-                for kf in &tabs[ui.sel_tab].sel_anim().unwrap().keyframes {
-                    if kf.frame == tabs[ui.sel_tab].selections.anim_frame
-                        && !ui.selected_keyframes.contains(&kf)
-                    {
-                        ui.selected_keyframes.push(kf.clone());
-                    }
+        anim = tabs[ui.sel_tab].sel_anim_mut().unwrap();
+    }
+
+    // select keyframes in this frame if requested
+    if select_keyframes {
+        ui.last_selected = "keyframe".to_string();
+        if !input.holding_mod && !input.holding_shift && !perma_shift {
+            ui.selected_keyframes = vec![];
+        }
+        if !input.holding_shift {
+            // select just this diamond's keyframes
+            for kf in &anim.keyframes {
+                if kf.frame == frame && !ui.selected_keyframes.contains(&kf) {
+                    ui.selected_keyframes.push(kf.clone());
                 }
-            } else {
-                // select all diamonds' keyframes between this and last selected one
-                let anim_frame = tabs[ui.sel_tab].selections.anim_frame;
-                let left = ui.last_selected_frame.min(anim_frame);
-                let right = ui.last_selected_frame.max(anim_frame);
-                for kf in &tabs[ui.sel_tab].sel_anim().unwrap().keyframes {
-                    if kf.frame >= left && kf.frame <= right && !ui.selected_keyframes.contains(&kf)
-                    {
-                        ui.selected_keyframes.push(kf.clone());
-                    }
+            }
+        } else {
+            // select all diamonds' keyframes between this and last selected one
+            let left = last_frame.min(frame);
+            let right = last_frame.max(frame);
+            for kf in &anim.keyframes {
+                if kf.frame >= left && kf.frame <= right && !ui.selected_keyframes.contains(&kf) {
+                    ui.selected_keyframes.push(kf.clone());
                 }
             }
         }
-
-        tabs[ui.sel_tab].selections.bone_ids = selected_bone_ids;
-        ui.last_selected_frame = tabs[ui.sel_tab].selections.anim_frame;
-        ui.last_selected = last_selected;
     }
 }

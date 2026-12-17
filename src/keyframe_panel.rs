@@ -7,7 +7,7 @@ use crate::*;
 pub fn draw(
     ui: &mut egui::Ui,
     selections: &SelectionState,
-    armature: &Armature,
+    anim: &Animation,
     events: &mut EventState,
     shared_ui: &mut crate::Ui,
     config: &Config,
@@ -17,9 +17,8 @@ pub fn draw(
     let sel = selections.clone();
 
     #[allow(unreachable_code)]
-    let keyframes = &armature.sel_anim(&sel).unwrap().keyframes;
     let frame = selections.anim_frame;
-    let keyframes_in_frame = keyframes.iter().filter(|a| a.frame == frame);
+    let keyframes_in_frame = anim.keyframes.iter().filter(|a| a.frame == frame);
 
     // show keyframe editor shortcuts if there's no keyframe here
     if keyframes_in_frame.count() == 0 {
@@ -36,8 +35,8 @@ pub fn draw(
     }
 
     let mut keyframe = Keyframe::default();
-    for k in 0..keyframes.len() {
-        let kf = &keyframes[k];
+    for k in 0..anim.keyframes.len() {
+        let kf = &anim.keyframes[k];
         if kf.frame == frame {
             keyframe = kf.clone();
             break;
@@ -50,10 +49,7 @@ pub fn draw(
     }
 
     ui.horizontal(|ui| {
-        if selections.anim_frame == -1
-            || armature.sel_anim(&sel) == None
-            || armature.sel_anim(&sel).unwrap().keyframes.len() == 0
-        {
+        if selections.anim_frame == -1 || anim.keyframes.len() == 0 {
             return;
         }
 

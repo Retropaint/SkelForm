@@ -1872,11 +1872,10 @@ pub fn render_scene_arm(
 ) {
     let mut new_arm = Armature {
         bones: animated_bones.clone(),
-        animated_bones: Some(animated_bones.clone()),
         ..Default::default()
     };
 
-    for bone in new_arm.animated_bones.as_mut().unwrap() {
+    for bone in &mut new_arm.bones {
         if bone.parent_id == -1 {
             bone.pos += offset;
         }

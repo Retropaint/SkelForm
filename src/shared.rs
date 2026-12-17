@@ -735,7 +735,6 @@ pub struct Ui {
     // element-dependent actions (copying/pasting, deleting, etc)
     // use this to determien which element to target
     pub last_selected: String,
-    pub last_selected_frame: i32,
 
     pub export_style_id: usize,
     pub export_style_path: Arc<Mutex<PathBuf>>,
@@ -2419,6 +2418,16 @@ pub struct UndoStates {
     pub temp_actions: Vec<Action>,
 }
 
+impl UndoStates {
+    pub fn new_undo_anim(&mut self, anim: &Animation) {
+        self.undo_actions.push(Action {
+            action: ActionType::Animation,
+            animations: vec![anim.clone()],
+            ..Default::default()
+        });
+    }
+}
+
 #[derive(Default, Clone, PartialEq)]
 pub struct RenderBuffer {
     pub vertex: Option<wgpu::Buffer>,
@@ -3326,6 +3335,8 @@ pub struct Cutscene {
     pub animation: Animation,
 
     #[serde(skip)]
+    pub undo_states: UndoStates,
+    #[serde(skip)]
     pub animating: bool,
     #[serde(skip)]
     pub open: bool,
@@ -3362,6 +3373,7 @@ impl Cutscene {
             for arm in &mut self.armatures {
                 arm.anim_pos = arm.pos;
                 arm.anim_playing_anim = arm.playing_anim;
+                arm.animated_bones = tabs[arm.arm_idx].armature.bones.clone();
             }
             return;
         }

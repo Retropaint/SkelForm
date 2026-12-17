@@ -381,25 +381,17 @@ pub fn draw(
                     cutscene_armature_panel::draw(ui, shared_ui, cutscene, sel_arm, events, tabs);
                 } else if last_selected == "bone" {
                     let bone = &selected_bone;
-                    bone_panel::draw(
-                        bone,
-                        ui,
-                        &tabs[shared_ui.sel_tab].selections,
-                        shared_ui,
-                        &tabs[shared_ui.sel_tab].armature,
-                        config,
-                        events,
-                        edit_mode,
-                    );
+                    let sel = &tabs[shared_ui.sel_tab].selections;
+                    let arm = &tabs[shared_ui.sel_tab].armature;
+                    bone_panel::draw(bone, ui, sel, shared_ui, arm, config, events, edit_mode);
                 } else if last_selected == "keyframe" {
-                    keyframe_panel::draw(
-                        ui,
-                        &tabs[shared_ui.sel_tab].selections,
-                        &tabs[shared_ui.sel_tab].armature,
-                        events,
-                        shared_ui,
-                        config,
-                    );
+                    let anim = if cutscene.open {
+                        &cutscene.animation
+                    } else {
+                        tabs[shared_ui.sel_tab].sel_anim().unwrap()
+                    };
+                    let sel = &tabs[shared_ui.sel_tab].selections;
+                    keyframe_panel::draw(ui, sel, anim, events, shared_ui, config);
                 } else if (last_selected == "style" || last_selected == "texture")
                     && tabs[shared_ui.sel_tab]
                         .armature
