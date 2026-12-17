@@ -780,9 +780,13 @@ pub fn simple_event(
             ui.just_made_style = true;
         }
         Events::DeleteSelectedKeyframes => {
+            let anim = if cutscene.open {
+                &mut cutscene.animation
+            } else {
+                &mut tabs[ui.sel_tab].sel_anim_mut().unwrap()
+            };
             for skf in &ui.selected_keyframes {
-                let keyframes = &mut tabs[ui.sel_tab].sel_anim_mut().unwrap().keyframes;
-                keyframes.retain(|kf| {
+                anim.keyframes.retain(|kf| {
                     kf.frame != skf.frame || kf.element != skf.element || kf.bone_id != skf.bone_id
                 });
             }
