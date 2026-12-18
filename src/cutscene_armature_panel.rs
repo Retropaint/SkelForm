@@ -60,7 +60,7 @@ pub fn draw(
             let mut value = scenearm.anim_playing_anim;
             let tab_arm = &tabs[scenearm.arm_idx].armature;
             let name = if scenearm.anim_playing_anim == -1 {
-                "".to_string()
+                "None".to_string()
             } else {
                 tab_arm.animations[value as usize].name.to_string()
             };
