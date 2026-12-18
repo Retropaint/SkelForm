@@ -514,6 +514,10 @@ pub fn skf_file_button(
 
         let mut zip = zip::ZipArchive::new(file.unwrap());
         let mut thumb_bytes = vec![];
+        match zip {
+            Ok(_) => {}
+            Err(_) => return false,
+        }
         let file = zip.as_mut().unwrap().by_name("thumbnail.png");
         if let Ok(_) = file {
             for byte in file.unwrap().bytes() {
