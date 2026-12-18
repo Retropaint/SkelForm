@@ -340,16 +340,10 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::SelectAnimFrame {
-        select_anim_frame(
-            cutscene,
-            tabs,
-            ui,
-            edit_mode,
-            input,
-            events.values[0] as i32,
-            events.values[1] == 1.,
-            events.values[2] == 1.,
-        );
+        let frame = events.values[0] as i32;
+        let sel_kfs = events.values[1] == 1.;
+        let shift = events.values[1] == 1.;
+        select_anim_frame(cutscene, tabs, ui, edit_mode, input, frame, sel_kfs, shift);
         events.events.remove(0);
         events.values.drain(0..=2);
     } else if event == Events::ToggleIkDisabled {
@@ -534,12 +528,8 @@ pub fn iterate_events(
                 .only_root_bones(&tabs[ui.sel_tab].armature.bones)
         }
         let bone_ids = tabs[ui.sel_tab].selections.bone_ids.clone();
-        drag_bone(
-            &mut tabs[ui.sel_tab].armature,
-            pointing_id,
-            &bone_ids,
-            is_above,
-        );
+        let arm = &mut tabs[ui.sel_tab].armature;
+        drag_bone(arm, pointing_id, &bone_ids, is_above);
         events.events.remove(0);
         events.values.drain(0..=2);
     } else {
