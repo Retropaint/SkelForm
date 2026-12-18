@@ -247,10 +247,8 @@ pub fn iterate_events(
                 tabs[ui.sel_tab].selections.tex_ids.push(tex_id);
             }
         } else {
-            tabs[ui.sel_tab]
-                .selections
-                .tex_ids
-                .retain(|id| *id != tex_id);
+            let tex_ids = &mut tabs[ui.sel_tab].selections.tex_ids;
+            tex_ids.retain(|id| *id != tex_id);
         }
         tabs[ui.sel_tab].selections.tex_ids.sort();
         ui.last_selected = "texture".to_string();
@@ -468,14 +466,11 @@ pub fn iterate_events(
 
         // remove those textures from current style
         let mut idx = -1;
-        tabs[ui.sel_tab]
-            .sel_style_mut()
-            .unwrap()
-            .textures
-            .retain(|_| {
-                idx += 1;
-                !tex_ids.contains(&idx)
-            });
+        let tex = &mut tabs[ui.sel_tab].sel_style_mut().unwrap().textures;
+        tex.retain(|_| {
+            idx += 1;
+            !tex_ids.contains(&idx)
+        });
 
         // reset selected IDs, since it's outdated now
         tabs[ui.sel_tab].selections.tex_ids = vec![];
@@ -487,10 +482,8 @@ pub fn iterate_events(
         events.values.drain(0..=1);
     } else if event == Events::MoveStyle {
         let style = tabs[ui.sel_tab].armature.styles[events.values[0] as usize].clone();
-        tabs[ui.sel_tab]
-            .armature
-            .styles
-            .insert(events.values[1] as usize, style);
+        let styles = &mut tabs[ui.sel_tab].armature.styles;
+        styles.insert(events.values[1] as usize, style);
         let mut idx = events.values[0] as usize;
         if events.values[0] > events.values[1] {
             idx += 1;
@@ -622,11 +615,8 @@ pub fn simple_event(
             }
         }
         Events::RenameBone => {
-            let idx = tabs[ui.sel_tab]
-                .armature
-                .bones
-                .iter()
-                .position(|b| b.name == str_value);
+            let bones = &tabs[ui.sel_tab].armature.bones;
+            let idx = bones.iter().position(|b| b.name == str_value);
             if idx != None && !config.allow_same_name {
                 // there's another bone with the same name
                 ui.context_menu.id = format!("bone_{}", idx.unwrap());
@@ -724,12 +714,8 @@ pub fn simple_event(
             _ = tabs[ui.sel_tab].sel_style_mut().unwrap().textures.pop()
         }
         Events::DeleteAnim => {
-            if let Some(idx) = tabs[ui.sel_tab]
-                .armature
-                .animations
-                .iter()
-                .position(|anim| anim.id == value as i32)
-            {
+            let anims = &tabs[ui.sel_tab].armature.animations;
+            if let Some(idx) = anims.iter().position(|anim| anim.id == value as i32) {
                 _ = tabs[ui.sel_tab].armature.animations.remove(idx);
                 tabs[ui.sel_tab].selections.anim = usize::MAX
             }
@@ -830,12 +816,8 @@ pub fn simple_event(
             }
 
             tabs[ui.sel_tab].new_undo_anims();
-            tabs[ui.sel_tab]
-                .undo_states
-                .undo_actions
-                .last_mut()
-                .unwrap()
-                .continued = true;
+            let undo_actions = &mut tabs[ui.sel_tab].undo_states.undo_actions;
+            undo_actions.last_mut().unwrap().continued = true;
 
             let armature = &mut tabs[ui.sel_tab].armature;
             for id in ids_to_delete {
@@ -989,11 +971,8 @@ pub fn simple_event(
             cleanup_vertices(bone);
 
             // remove vertex from selected IDs
-            let idx = tabs[ui.sel_tab]
-                .selections
-                .vert_ids
-                .iter()
-                .position(|id| (*id) == value as usize);
+            let vert_ids = &tabs[ui.sel_tab].selections.vert_ids;
+            let idx = vert_ids.iter().position(|id| (*id) == value as usize);
             if idx != None {
                 tabs[ui.sel_tab].selections.vert_ids.remove(idx.unwrap());
             }
@@ -1081,17 +1060,13 @@ pub fn simple_event(
                 });
             }
 
+            let bones = &renderer.temp_arm.bones;
             adjust_vert_by_bind(
                 &mut bone_mut.vertices[value as usize],
                 bound,
                 &bone_mut.binds[idx],
                 &renderer.temp_arm.bones,
-                renderer
-                    .temp_arm
-                    .bones
-                    .iter()
-                    .find(|b| b.id == bone_mut.id)
-                    .unwrap(),
+                bones.iter().find(|b| b.id == bone_mut.id).unwrap(),
             );
         }
         Events::DeleteTriangle => {
@@ -1172,12 +1147,8 @@ pub fn simple_event(
         }
         Events::ResetVertices => {
             let sel_bone = tabs[ui.sel_tab].sel_bone().unwrap().clone();
-            let tex_size = tabs[ui.sel_tab]
-                .armature
-                .tex_of(sel_bone.id)
-                .unwrap()
-                .size
-                .clone();
+            let armature = &tabs[ui.sel_tab].armature;
+            let tex_size = armature.tex_of(sel_bone.id).unwrap().size.clone();
             let (verts, indices) = renderer::create_tex_rect(&tex_size);
             tabs[ui.sel_tab].selections.vert_ids = vec![];
             let bone = tabs[ui.sel_tab].sel_bone_mut().unwrap();
@@ -1354,12 +1325,8 @@ pub fn simple_event(
                     if child.parent_id != tabs[ui.sel_tab].sel_bone().unwrap().id {
                         continue;
                     }
-                    let bone = tabs[ui.sel_tab]
-                        .armature
-                        .bones
-                        .iter_mut()
-                        .find(|b| b.id == child.id)
-                        .unwrap();
+                    let bones = &mut tabs[ui.sel_tab].armature.bones;
+                    let bone = bones.iter_mut().find(|b| b.id == child.id).unwrap();
                     bone.pos.y = 0.;
                 }
             }
@@ -1419,28 +1386,18 @@ pub fn simple_event(
             );
 
             // set targets' parent as new bone
+            let armature = &mut tabs[ui.sel_tab].armature;
             for bone_id in &bones_to_copy {
-                let bone = tabs[ui.sel_tab]
-                    .armature
-                    .bones
-                    .iter()
-                    .find(|b| b.id == *bone_id);
+                let bone = armature.bones.iter().find(|b| b.id == *bone_id);
                 if bone == None || bones_to_copy.contains(&bone.unwrap().parent_id) {
                     continue;
                 }
-                tabs[ui.sel_tab]
-                    .armature
-                    .find_bone_mut(*bone_id)
-                    .unwrap()
-                    .parent_id = parent.id;
+                armature.find_bone_mut(*bone_id).unwrap().parent_id = parent.id;
             }
 
             // activate renaming for new bone
-            tabs[ui.sel_tab]
-                .armature
-                .find_bone_mut(parent.id)
-                .unwrap()
-                .name = "".to_string();
+            let armature = &mut tabs[ui.sel_tab].armature;
+            armature.find_bone_mut(parent.id).unwrap().name = "".to_string();
             ui.rename_id = format!("bone_{}", parent.id);
 
             // mark this bone as selected, so focus isn't taken away from bone name input
@@ -1573,12 +1530,8 @@ pub fn simple_event(
 
             // set bone as child of mesh
             let sel_bone = tabs[ui.sel_tab].selections.sel_bone();
-            drag_bone(
-                &mut tabs[ui.sel_tab].armature,
-                sel_bone,
-                &vec![bone_id],
-                false,
-            );
+            let armature = &mut tabs[ui.sel_tab].armature;
+            drag_bone(armature, sel_bone, &vec![bone_id], false);
         }
         Events::NewBone => {
             // set target bone as either one selected via the event, or currently selected one
@@ -1614,6 +1567,7 @@ pub fn simple_event(
             let bones = &tabs[ui.sel_tab].armature.bones;
             tabs[ui.sel_tab].selections.bone_ids =
                 bones.iter().filter(|b| b.tex != "").map(|b| b.id).collect();
+            ui.last_selected = "bone".to_string();
         }
         Events::SwitchToArmature => {
             switch_to_armature(value as usize, tabs, ui, &config, false);
@@ -1630,6 +1584,7 @@ pub fn simple_event(
         }
         Events::ToggleCutsceneMode => {
             cutscene.open = value == 1.;
+            ui.last_selected = "".to_string();
 
             // prevent armatures from being translucent
             for tab in tabs {
@@ -1723,6 +1678,11 @@ pub fn simple_event(
         }
         Events::RenameSceneArm => {
             cutscene.armatures[value as usize].name = str_value;
+        }
+        Events::SelectAllBones => {
+            let tab = &mut tabs[ui.sel_tab];
+            tab.selections.bone_ids = tab.armature.bones.iter().map(|b| b.id).collect();
+            ui.last_selected = "bone".to_string();
         }
         _ => {}
     }

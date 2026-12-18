@@ -1192,11 +1192,8 @@ fn context_menu_content(
             events.create_parent_bone(split[1].parse().unwrap());
             shared_ui.context_menu.close();
         }
-        let str = "Select All Textured Bones";
-        if ui.context_button(str, &config).on_hover_text(str).clicked() {
-            events.select_all_textured_bones();
-            shared_ui.context_menu.close();
-        }
+
+        show_armature_context_buttons(false, ui, config, shared_ui, events, copy_buffer);
     } else if element_id == "style" {
         ui.context_rename(shared_ui, config);
         let str = "delete_style";
@@ -1273,14 +1270,7 @@ fn context_menu_content(
             shared_ui.context_menu.close();
         }
     } else if element_id == "armature" {
-        if ui.context_button("New Bone", &config).clicked() {
-            events.new_bone(-1);
-            shared_ui.context_menu.close();
-        }
-        if copy_buffer.bones.len() > 0 && ui.context_button("Paste Bones", &config).clicked() {
-            events.paste_bone(usize::MAX);
-            shared_ui.context_menu.close();
-        }
+        show_armature_context_buttons(true, ui, config, shared_ui, events, copy_buffer);
     } else if element_id == "vertex" {
         if ui.context_button("Delete Vertex", &config).clicked() {
             events.delete_vertex(split[1].parse().unwrap());
@@ -2989,5 +2979,34 @@ pub fn empty_armature_starters(shared_ui: &mut crate::Ui, config: &Config, ui: &
     let str = egui::RichText::new(str_guide).color(config.colors.link);
     if ui.clickable_label(str).clicked() {
         utils::open_docs(false, "starter-guide/main.html");
+    }
+}
+
+pub fn show_armature_context_buttons(
+    full: bool,
+    ui: &mut egui::Ui,
+    config: &Config,
+    shared_ui: &mut crate::Ui,
+    events: &mut EventState,
+    copy_buffer: &CopyBuffer,
+) {
+    if full {
+        if ui.context_button("New Bone", &config).clicked() {
+            events.new_bone(-1);
+            shared_ui.context_menu.close();
+        }
+    }
+    if copy_buffer.bones.len() > 0 && ui.context_button("Paste Bones", &config).clicked() {
+        events.paste_bone(usize::MAX);
+        shared_ui.context_menu.close();
+    }
+    if ui.context_button("Select All Bones", &config).clicked() {
+        events.select_all_bones();
+        shared_ui.context_menu.close();
+    }
+    let str = "Select All Textured Bones";
+    if ui.context_button(str, &config).on_hover_text(str).clicked() {
+        events.select_all_textured_bones();
+        shared_ui.context_menu.close();
     }
 }
