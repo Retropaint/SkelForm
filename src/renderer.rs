@@ -2342,7 +2342,9 @@ pub fn draw_render_points(
             if !config.exact_bone_select && bone.parent_id != -1 && tex_name == "texture" {
                 on_click_id = bone.parent_id;
             }
-            events.set_hovering_bone_id(on_click_id);
+            if selections.hovering_bone_id != on_click_id {
+                events.set_hovering_bone_id(on_click_id);
+            }
 
             // select this bone if point is pressed, unless it was already selected
             if input.left_pressed {

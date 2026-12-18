@@ -604,7 +604,9 @@ pub fn draw_hierarchy(
 
                 if button.contains_pointer() || button.has_focus() {
                     is_hovering = true;
-                    events.set_hovering_bone_id(armature.bones[b].id);
+                    if selections.hovering_bone_id != armature.bones[b].id {
+                        events.set_hovering_bone_id(armature.bones[b].id);
+                    }
                 }
 
                 if button.clicked() {

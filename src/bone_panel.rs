@@ -261,7 +261,7 @@ pub fn draw(
             let name = utils::trunc_str(ui, &root.name, width);
             ui.label(target_str);
             let name_label = ui.clickable_label(&name);
-            if name_label.hovered() {
+            if name_label.hovered() && selections.hovering_bone_id != root.id {
                 events.set_hovering_bone_id(root.id);
             }
             if name_label.clicked() {
@@ -524,7 +524,7 @@ pub fn inverse_kinematics(
             let str = shared_ui.loc("bone_panel.inverse_kinematics.root_bone");
             ui.label(str);
             let bone_label = ui.clickable_label(&root.name);
-            if bone_label.hovered() {
+            if bone_label.hovered() && selections.hovering_bone_id != root.id {
                 events.set_hovering_bone_id(root.id);
             }
             if bone_label.clicked() {
@@ -600,7 +600,7 @@ pub fn inverse_kinematics(
             let width = ui.available_width();
             let tr_name = utils::trunc_str(ui, &target.name.clone(), width - target_buttons_width);
             let bone_label = ui.selectable_label(false, tr_name);
-            if bone_label.hovered() {
+            if bone_label.hovered() && selections.hovering_bone_id != bone.ik_target_id {
                 events.set_hovering_bone_id(bone.ik_target_id);
             }
             if bone_label.clicked() {
