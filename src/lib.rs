@@ -976,10 +976,8 @@ impl BackendRenderer {
 
         // initialize non-mesh bone verts and indices
         for b in 0..shared.sel_tab().armature.bones.len() {
-            let tex = shared
-                .sel_tab()
-                .armature
-                .anim_tex_of(shared.sel_tab().armature.bones[b].id);
+            let armature = &shared.sel_tab().armature;
+            let tex = armature.anim_tex_of(shared.sel_tab().armature.bones[b].id);
             if tex != None && !shared.sel_tab().armature.bones[b].verts_edited {
                 let size = tex.unwrap().size;
 
@@ -1408,7 +1406,7 @@ impl BackendRenderer {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn save(&mut self, shared: &mut Shared) {
+    pub fn save(&self, shared: &mut Shared) {
         let mut save_path = PathBuf::new();
         let saving_type = shared.ui.saving.lock().unwrap().clone();
         match saving_type {
@@ -1419,9 +1417,7 @@ impl BackendRenderer {
                 shared.events.open_modal("saving", true);
                 *shared.ui.save_finished.lock().unwrap() = false;
 
-                if !shared.ui.recent_file_paths.contains(&save_path.clone()) {
-                    shared.ui.recent_file_paths.push(save_path.clone());
-                }
+                shared.ui.add_to_recent_paths(&save_path);
 
                 // user shouldn't be allowed to quit SkelForm until saving is done
                 shared.ui.can_quit = false;
@@ -1445,16 +1441,13 @@ impl BackendRenderer {
                     *shared.ui.saving.lock().unwrap() = Saving::None;
                     return;
                 }
-                if !shared.ui.recent_file_paths.contains(&save_path) {
-                    shared.ui.recent_file_paths.push(save_path.clone());
-                }
+                shared.ui.add_to_recent_paths(&save_path);
                 shared.last_autosave = shared.edit_mode.time;
             }
             _ => {}
         }
 
-        utils::save_recent_paths(shared.ui.recent_file_paths.clone());
-
+        // take screenshot of armature, for thumbnail
         let mut frames = vec![];
         let camera = shared.tabs[shared.ui.sel_tab].camera.clone();
         self.take_screenshot(
@@ -1541,6 +1534,24 @@ impl BackendRenderer {
                 }
             }
         });
+    }
+
+    pub fn save_cutscene(&self, shared: &mut Shared) {
+        // saving to a path set by user file dialog
+        let save_path = shared.ui.file_paths.lock().unwrap()[0].clone();
+        shared.ui.changed_window_name = false;
+        shared.events.open_modal("saving", true);
+        *shared.ui.save_finished.lock().unwrap() = false;
+
+        if !shared.ui.recent_file_paths.contains(&save_path.clone()) {
+            shared.ui.recent_file_paths.push(save_path.clone());
+        }
+
+        // user shouldn't be allowed to quit SkelForm until saving is done
+        shared.ui.can_quit = false;
+
+        // save this path
+        shared.sel_tab_mut().armature.path = Some(save_path.clone());
     }
 
     pub fn take_screenshot(

@@ -731,7 +731,7 @@ pub fn import_file(
             #[cfg(not(target_arch = "wasm32"))]
             {
                 utils::import(cursor, shared, backend_renderer, *context, &filepath);
-                utils::add_to_recent_paths(filepath, &mut shared.ui.recent_file_paths);
+                shared.ui.add_to_recent_paths(filepath);
             }
         }
         "psd" => {

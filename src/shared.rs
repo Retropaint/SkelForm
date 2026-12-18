@@ -852,6 +852,44 @@ impl Ui {
         self.default_loc_strings
             .insert("".to_string(), "".to_string());
     }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn add_to_recent_paths(&mut self, to_add: &PathBuf) {
+        let paths = &mut self.recent_file_paths;
+
+        let filename = to_add.file_name().unwrap().to_str().unwrap();
+        if filename.chars().next().unwrap() == '_' {
+            return;
+        }
+
+        if !paths.contains(&to_add) {
+            paths.push(to_add.clone());
+        } else {
+            let idx = &paths.iter().position(|p| p == to_add).unwrap();
+            paths.remove(*idx);
+            let len = paths.len();
+            let fp = to_add.clone();
+
+            // check for autosave, and move it to first in the recent list
+            let autosave = "autosave".to_string();
+            let as_idx = paths
+                .iter()
+                .position(|p| p.to_str().unwrap().contains(&autosave));
+            if let Some(as_idx) = as_idx {
+                let autosave_path = paths[as_idx].clone();
+                paths.remove(as_idx);
+                paths.insert(0, autosave_path);
+
+                // move opened file to 2nd in list (below autosave)
+                paths.insert(1.min(len), fp)
+            } else {
+                // move opened file to 1st in list (no autosave)
+                paths.insert(0.min(len), fp)
+            }
+        }
+
+        utils::save_recent_paths(paths.to_vec());
+    }
 }
 
 #[derive(serde::Deserialize, serde::Serialize, Default, PartialEq, Eq, Debug, Clone)]
