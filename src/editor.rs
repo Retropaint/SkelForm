@@ -330,14 +330,13 @@ pub fn iterate_events(
         events.events.remove(0);
         events.values.drain(0..=2);
     } else if event == Events::DeleteKeyframeLine {
-        tabs[ui.sel_tab]
-            .sel_anim_mut()
-            .unwrap()
-            .keyframes
-            .retain(|kf| {
-                !(kf.bone_id == events.values[0] as i32
-                    && kf.element == AnimElement::from_repr(events.values[1] as usize).unwrap())
-            });
+        let keyframes = if cutscene.open {
+            &mut cutscene.animation.keyframes
+        } else {
+            &mut tabs[ui.sel_tab].sel_anim_mut().unwrap().keyframes
+        };
+        let element = AnimElement::from_repr(events.values[1] as usize).unwrap();
+        keyframes.retain(|kf| !(kf.bone_id == events.values[0] as i32 && kf.element == element));
         events.events.remove(0);
         events.values.drain(0..=1);
     } else if event == Events::SelectAnimFrame {
