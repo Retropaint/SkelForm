@@ -938,19 +938,20 @@ impl BackendRenderer {
         let recording = saving == Saving::Spritesheet || saving == Saving::Video;
         if saving != Saving::None && !recording {
             // saving .skf or .skfe (exporting)
-
-            #[cfg(target_arch = "wasm32")]
-            {
-                let saving_type = shared.ui.saving.lock().unwrap().clone();
-                if saving_type == Saving::CustomPath || saving_type == Saving::Exporting {
-                    let sel_tab = shared.ui.sel_tab;
-                    let tab = &shared.tabs[sel_tab];
-                    utils::save_web(&tab.armature, &tab.camera, &shared.edit_mode, saving_type);
+            if shared.cutscene.open {
+            } else {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    let saving_type = shared.ui.saving.lock().unwrap().clone();
+                    if saving_type == Saving::CustomPath || saving_type == Saving::Exporting {
+                        let tab = &shared.tabs[shared.ui.sel_tab];
+                        utils::save_web(&tab.armature, &tab.camera, &shared.edit_mode, saving_type);
+                    }
                 }
-            }
 
-            #[cfg(not(target_arch = "wasm32"))]
-            self.save(shared);
+                #[cfg(not(target_arch = "wasm32"))]
+                self.save(shared);
+            }
         } else if recording {
             // recording animations for images/videos
             shared.events.open_modal("exporting", true);
@@ -998,11 +999,8 @@ impl BackendRenderer {
         let mut physics_bone_edited = false;
         let mode = &shared.edit_mode;
         if mode.is_moving || mode.is_scaling || mode.is_rotating {
-            let bone = shared
-                .sel_tab()
-                .armature
-                .sel_bone(&shared.sel_tab().selections)
-                .unwrap();
+            let armature = &shared.sel_tab().armature;
+            let bone = armature.sel_bone(&shared.sel_tab().selections).unwrap();
             physics_bone_edited = shared.sel_tab().armature.has_physics(bone.id);
         }
 
@@ -1018,12 +1016,8 @@ impl BackendRenderer {
             if shared.sel_tab().armature.animated_bones != None {
                 for b in 0..shared.sel_tab().armature.bones.len() {
                     let sel_tab = shared.ui.sel_tab;
-                    let anim_bone = &shared.tabs[sel_tab]
-                        .armature
-                        .animated_bones
-                        .as_ref()
-                        .unwrap()[b]
-                        .clone();
+                    let anim_bones = &shared.tabs[sel_tab].armature.animated_bones;
+                    let anim_bone = anim_bones.as_ref().unwrap()[b].clone();
                     let bone = &mut shared.tabs[sel_tab].armature.bones[b];
                     bone.phys_global_pos = anim_bone.phys_global_pos;
                     bone.phys_global_rot = anim_bone.phys_global_rot;

@@ -182,11 +182,8 @@ pub fn render(
             && tab.armature.render_options.textures
         {
             let wv = &renderer.temp_arm.bones[b].world_verts;
-            for (_, chunk) in renderer.temp_arm.bones[b]
-                .indices
-                .chunks_exact(3)
-                .enumerate()
-            {
+            let indices = &renderer.temp_arm.bones[b].indices;
+            for (_, chunk) in indices.chunks_exact(3).enumerate() {
                 let c0 = chunk[0] as usize;
                 let c1 = chunk[1] as usize;
                 let c2 = chunk[2] as usize;
@@ -283,10 +280,8 @@ pub fn render(
     renderer.on_point = false;
 
     // runtime: sort bones by z-index for drawing
-    renderer
-        .temp_arm
-        .bones
-        .sort_by(|a, b| a.zindex.cmp(&b.zindex));
+    let bones = &mut renderer.temp_arm.bones;
+    bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));
     same_zindex_sort(&mut renderer.temp_arm.bones);
 
     // sort onions by zindex as well
@@ -326,13 +321,8 @@ pub fn render(
     let sel_bone = renderer.temp_arm.sel_bone(&sel);
     if edit_mode.editing_mesh && sel_bone != None && !sel_bone.unwrap().hidden {
         let id = tab.armature.sel_bone(&sel).unwrap().id;
-        let bone = renderer
-            .temp_arm
-            .bones
-            .iter()
-            .find(|bone| bone.id == id)
-            .unwrap()
-            .clone();
+        let bones = &renderer.temp_arm.bones;
+        let bone = bones.iter().find(|bone| bone.id == id).unwrap().clone();
 
         // render texture, so it appears above everything else
         let tex = tab.armature.tex_of(bone.id);
@@ -669,15 +659,11 @@ pub fn render(
 
         // move all selected (root) bones
         for sel_id in &selections.only_root_bones(&tab.armature.bones) {
+            let bones = &renderer.temp_arm.bones;
             if *current_edit == EditModes::Rotate {
                 let mut mouse = utils::screen_to_world_space(input.mouse, tab.camera.window);
                 mouse.x *= tab.camera.aspect_ratio();
-                let bone = renderer
-                    .temp_arm
-                    .bones
-                    .iter()
-                    .find(|b| b.id == *sel_id)
-                    .unwrap();
+                let bone = bones.iter().find(|b| b.id == *sel_id).unwrap();
                 let center = vert(Some(bone.pos), None, None);
                 let cam = &world_camera(&tab.camera, &config);
                 let aspect_ratio = tab.camera.aspect_ratio();
@@ -689,16 +675,11 @@ pub fn render(
             if !mouse_moved {
                 continue;
             }
-            let bone = renderer
-                .temp_arm
-                .bones
-                .iter()
-                .find(|b| b.id == *sel_id)
-                .unwrap();
+            let bone = bones.iter().find(|b| b.id == *sel_id).unwrap();
             #[rustfmt::skip]
             edit_bone(
                 events, edit_mode, current_edit, &selections, &tab.camera,
-                &config, &input, &renderer, bone, &renderer.temp_arm.bones, &tab.armature
+                &config, &input, &renderer, bone, &bones, &tab.armature
             );
         }
 
@@ -2405,11 +2386,8 @@ pub fn draw_kites(
             continue;
         }
 
-        let parent = renderer
-            .temp_arm
-            .bones
-            .iter()
-            .find(|b| b.id == bone.parent_id);
+        let bones = &renderer.temp_arm.bones;
+        let parent = bones.iter().find(|b| b.id == bone.parent_id);
         if parent == None {
             continue;
         }
