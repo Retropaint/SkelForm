@@ -1265,10 +1265,10 @@ pub fn inverse_kinematics(bones: &mut Vec<Bone>, target: Vec2) {
 }
 
 pub fn arc_ik(bones: &mut Vec<Bone>, root: Vec2, target: Vec2) {
+    let max_length = (bones.last().unwrap().pos - root).mag();
+
     // determine where bones will be on the arc line (ranging from 0 to 1)
     let mut dist: Vec<f32> = vec![0.];
-
-    let max_length = (bones.last().unwrap().pos - root).mag();
     let mut curr_length = 0.;
     for b in 1..bones.len() {
         let length = (bones[b].pos - bones[b - 1].pos).mag();
@@ -1277,19 +1277,18 @@ pub fn arc_ik(bones: &mut Vec<Bone>, root: Vec2, target: Vec2) {
     }
 
     let base = target - root;
-    let base_angle = base.y.atan2(base.x);
-    let base_mag = base.mag().min(max_length);
-    let peak = max_length / base_mag;
-    let valley = base_mag / max_length;
+    let angle = base.y.atan2(base.x);
 
-    for b in 1..bones.len() {
+    let horiz_length = (root - target).mag();
+
+    for b in 0..bones.len() {
         bones[b].pos = Vec2::new(
-            bones[b].pos.x * valley,
-            root.y + (1. - peak) * (dist[b] * 3.14).sin() * base_mag,
+            bones[b].pos.x * (max_length / horiz_length).min(1.),
+            (max_length - horiz_length).max(1.) * 2. * (dist[b] * 3.14).sin() as f32,
         );
 
-        let rotated = utils::rotate(&(bones[b].pos - root), base_angle);
-        bones[b].pos = rotated + root;
+        // rotate bone such that it faces the target
+        bones[b].pos = utils::rotate(&(bones[b].pos - root), angle);
     }
 }
 
