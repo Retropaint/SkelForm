@@ -9,6 +9,7 @@
 //! `todo:` - not important as of being written, but good to keep in mind.
 
 use std::{
+    fs::File,
     io::{Seek, Write},
     path::PathBuf,
     sync::Mutex,
@@ -939,6 +940,7 @@ impl BackendRenderer {
         if saving != Saving::None && !recording {
             // saving .skf or .skfe (exporting)
             if shared.cutscene.open {
+                let _ = self.save_cutscene(shared);
             } else {
                 #[cfg(target_arch = "wasm32")]
                 {
@@ -1536,22 +1538,26 @@ impl BackendRenderer {
         });
     }
 
-    pub fn save_cutscene(&self, shared: &mut Shared) {
+    pub fn save_cutscene(&self, shared: &mut Shared) -> std::io::Result<()> {
         // saving to a path set by user file dialog
-        let save_path = shared.ui.file_paths.lock().unwrap()[0].clone();
+        let mut save_path = shared.ui.file_paths.lock().unwrap()[0].clone();
+        save_path.set_extension("json");
         shared.ui.changed_window_name = false;
         shared.events.open_modal("saving", true);
         *shared.ui.save_finished.lock().unwrap() = false;
+        *shared.ui.saving.lock().unwrap() = Saving::None;
 
-        if !shared.ui.recent_file_paths.contains(&save_path.clone()) {
-            shared.ui.recent_file_paths.push(save_path.clone());
-        }
+        shared.ui.add_to_recent_paths(&save_path);
 
         // user shouldn't be allowed to quit SkelForm until saving is done
         shared.ui.can_quit = false;
 
-        // save this path
-        shared.sel_tab_mut().armature.path = Some(save_path.clone());
+        let mut file = File::create(save_path)?;
+        file.write_all(serde_json::to_string(&shared.cutscene)?.as_bytes())?;
+
+        *shared.ui.save_finished.lock().unwrap() = true;
+
+        Ok(())
     }
 
     pub fn take_screenshot(
