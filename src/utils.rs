@@ -25,7 +25,7 @@ use std::{collections::HashMap, path::PathBuf};
 use wgpu::Queue;
 use zip::read::ZipFile;
 
-use std::io::{Cursor, Read, Write};
+use std::io::{Cursor, Error, ErrorKind, Read, Write};
 
 /// Convert a point from screen to world space.
 pub fn screen_to_world_space(pos: Vec2, window: Vec2) -> Vec2 {
@@ -1014,35 +1014,16 @@ pub fn import(
     backend_renderer: &Option<&BackendRenderer>,
     context: Option<&egui::Context>,
     path: &PathBuf,
-) {
-    let mut zip = zip::ZipArchive::new(data);
-    if let Err(_) = zip {
-        return;
-    }
-    let str = shared.ui.loc("error_skf");
-
-    macro_rules! custom_err {
-        ($error:expr) => {
-            shared.ui.custom_error = $error.to_string();
-            editor::open_modal(&mut shared.ui, false, str);
-            return;
-        };
-    }
+) -> std::io::Result<()> {
+    let mut zip = zip::ZipArchive::new(data)?;
 
     // load armature
-    let armature_file = zip.as_mut().unwrap().by_name("armature.json");
-    if let Err(_) = armature_file {
-        custom_err!("armature.json file could not be found.");
-    }
+    let armature_file = zip.by_name("armature.json")?;
 
-    let value: std::result::Result<serde_json::Value, _> =
-        serde_json::from_reader(armature_file.unwrap());
-    if let Err(ref e) = value {
-        custom_err!(format!("armature.json:\n{}", e.to_string()));
-    }
-    let (root, root_err) = backwards_compat::proceed(value.unwrap());
+    let value: serde_json::Value = serde_json::from_reader(armature_file)?;
+    let (root, root_err) = backwards_compat::proceed(value);
     if root_err != "" {
-        custom_err!(root_err.to_string());
+        return Err(Error::new(ErrorKind::Other, "oh no!"));
     }
 
     let arm_path = if path.file_name().unwrap().to_str().unwrap().chars().next() != Some('_') {
@@ -1140,10 +1121,13 @@ pub fn import(
             if let Some(bone) = temp_arm.bones.iter_mut().find(|b| b.id == id) {
                 bone.ik_family_id = fam_id;
             } else {
-                custom_err!(format!(
-                    "Bone of ID {} of IK family #{} could not be found.",
-                    id.to_string(),
-                    fam_id.to_string()
+                return Err(Error::new(
+                    ErrorKind::Other,
+                    format!(
+                        "Bone of ID {} of IK family #{} could not be found.",
+                        id.to_string(),
+                        fam_id.to_string()
+                    ),
                 ));
             }
         }
@@ -1165,7 +1149,7 @@ pub fn import(
 
     // load editor data
     let mut imported_camera = Camera::default();
-    if let Ok(editor_file) = zip.as_mut().unwrap().by_name("editor.json") {
+    if let Ok(editor_file) = zip.by_name("editor.json") {
         if let Ok(editor) =
             serde_json::from_reader::<ZipFile<'_, _>, crate::EditorOptions>(editor_file)
         {
@@ -1200,13 +1184,10 @@ pub fn import(
         let mut imgs = vec![];
         for a in 0..root.atlases.len() {
             let filename = &root.atlases[a].filename;
-            let texture_file = zip.as_mut().unwrap().by_name(filename);
-            if let Err(_) = texture_file {
-                custom_err!(format!("Texture file '{}' could not be found.", filename));
-            }
+            let texture_file = zip.by_name(filename)?;
 
             let mut bytes = vec![];
-            for byte in texture_file.unwrap().bytes() {
+            for byte in texture_file.bytes() {
                 bytes.push(byte.unwrap());
             }
             imgs.push(image::load_from_memory(&bytes).unwrap());
@@ -1319,6 +1300,8 @@ pub fn import(
 
     shared.events.unselect_all();
     shared.ui.startup_window = false;
+
+    Ok(())
 }
 
 pub fn save_recent_paths(mut paths: Vec<PathBuf>) {

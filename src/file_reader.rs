@@ -723,7 +723,7 @@ pub fn import_file(
             }
         }
         "skf" | "skfe" | "skf~" => {
-            utils::import(cursor, shared, backend_renderer, *context, &filepath);
+            let _ = utils::import(cursor, shared, backend_renderer, *context, &filepath);
             shared.ui.add_to_recent_paths(filepath);
         }
         _ => shared.events.open_modal("import_unrecognized", false),
