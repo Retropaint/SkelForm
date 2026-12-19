@@ -1704,7 +1704,7 @@ pub fn center_verts(verts: &mut Vec<Vertex>) {
 pub fn open_modal(ui: &mut crate::Ui, forced: bool, headline: String) {
     ui.modal = true;
     ui.forced_modal = forced;
-    ui.headline = headline.replace("$err", &ui.custom_error);
+    ui.headline = headline;
 }
 
 fn select_bone(

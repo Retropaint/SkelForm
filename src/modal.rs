@@ -308,8 +308,7 @@ pub fn lang_import_modal(
                 let input = shared_ui.lang_input.clone();
                 let err = shared_ui.init_lang(&[], &input);
                 if err != "" {
-                    shared_ui.custom_error = err;
-                    events.open_modal("error_skf", false);
+                    events.open_modal_raw(&err, false);
                 }
                 shared_ui.lang_import_modal = false;
             }
