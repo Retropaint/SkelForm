@@ -1021,10 +1021,7 @@ pub fn import(
     let armature_file = zip.by_name("armature.json")?;
 
     let value: serde_json::Value = serde_json::from_reader(armature_file)?;
-    let (root, root_err) = backwards_compat::proceed(value);
-    if root_err != "" {
-        return Err(Error::new(ErrorKind::Other, "oh no!"));
-    }
+    let root = backwards_compat::proceed(value)?;
 
     let arm_path = if path.file_name().unwrap().to_str().unwrap().chars().next() != Some('_') {
         Some(path.to_path_buf())

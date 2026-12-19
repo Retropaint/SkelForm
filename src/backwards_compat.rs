@@ -1,3 +1,5 @@
+use std::io::{Error, ErrorKind};
+
 use serde_json::{json, Value};
 
 use crate::{InverseKinematics, Physics, Root, Visuals};
@@ -9,9 +11,7 @@ macro_rules! get_array {
 }
 
 // run backwards compatibility checks for this JSON data
-pub fn proceed(mut raw: serde_json::Value) -> (Root, String) {
-    let mut err = "".to_string();
-
+pub fn proceed(mut raw: serde_json::Value) -> std::io::Result<Root> {
     macro_rules! from_ver {
         ($ver:expr, $func:ident) => {
             if raw.get("version").unwrap().as_str().unwrap().contains($ver) {
@@ -29,20 +29,15 @@ pub fn proceed(mut raw: serde_json::Value) -> (Root, String) {
     from_ver!("0.7", v0d6_7_8_to_v0d9);
     from_ver!("0.8", v0d6_7_8_to_v0d9);
 
-    let json_string = serde_json::to_string(&raw).unwrap();
+    let json_string = serde_json::to_string(&raw)?;
     let mut deserializer = serde_json::Deserializer::from_str(&json_string);
     let result: Result<Root, _> = serde_path_to_error::deserialize(&mut deserializer);
     if let Err(invalid) = result {
-        err = format!("from v{}: \n\n{}", "test", &invalid.to_string());
+        let err = format!("from v{}: \n\n{}", "test", &invalid.to_string());
+        return Err(Error::new(ErrorKind::Other, err));
     }
 
-    if err == "" {
-        // return new JSON version
-        return (serde_json::from_value(raw).unwrap(), "".to_string());
-    } else {
-        // return JSON parsing error
-        return (Root::default(), err);
-    }
+    Ok(serde_json::from_value(raw)?)
 }
 
 pub fn v0d2_to_v0d3(raw: &mut serde_json::Value) {
