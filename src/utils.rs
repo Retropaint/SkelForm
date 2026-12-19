@@ -25,7 +25,7 @@ use std::{collections::HashMap, path::PathBuf};
 use wgpu::Queue;
 use zip::read::ZipFile;
 
-use std::io::{Read, Write};
+use std::io::{Cursor, Read, Write};
 
 /// Convert a point from screen to world space.
 pub fn screen_to_world_space(pos: Vec2, window: Vec2) -> Vec2 {
@@ -120,7 +120,7 @@ pub fn open_style_dialog(file_path: &Arc<Mutex<PathBuf>>) {
     let filepath = Arc::clone(&file_path);
     std::thread::spawn(move || {
         let task = rfd::FileDialog::new()
-            .add_filter("test", &["zip"])
+            .add_filter("Style", &["zip"])
             .save_file();
         if task == None {
             return;
@@ -138,9 +138,10 @@ pub fn open_import_dialog(
     let filetype = Arc::clone(&file_type);
     std::thread::spawn(move || {
         let task = rfd::FileDialog::new()
-            .add_filter("SkelForm file", &["skf", "skfe", "skf~"])
-            .add_filter("Shockwave Flash file", &["swf"])
-            .add_filter("Photoshop Document", &["psd"])
+            //.add_filter("SkelForm Armature", &["skf", "skfe", "skf~"])
+            //.add_filter("SkelForm Cutscene", &["skfcs"])
+            //.add_filter("Shockwave Flash file", &["swf"])
+            //.add_filter("Photoshop Document", &["psd"])
             .pick_file();
         if task == None {
             return;
@@ -1007,8 +1008,8 @@ pub fn prepare_files(
     (armatures_json, editor_json)
 }
 
-pub fn import<R: Read + std::io::Seek>(
-    data: R,
+pub fn import(
+    data: Cursor<Vec<u8>>,
     shared: &mut crate::Shared,
     backend_renderer: &Option<&BackendRenderer>,
     context: Option<&egui::Context>,
@@ -1166,7 +1167,7 @@ pub fn import<R: Read + std::io::Seek>(
     let mut imported_camera = Camera::default();
     if let Ok(editor_file) = zip.as_mut().unwrap().by_name("editor.json") {
         if let Ok(editor) =
-            serde_json::from_reader::<ZipFile<'_, R>, crate::EditorOptions>(editor_file)
+            serde_json::from_reader::<ZipFile<'_, _>, crate::EditorOptions>(editor_file)
         {
             imported_camera = editor.camera;
             for b in 0..temp_arm.bones.len() {
@@ -1320,20 +1321,22 @@ pub fn import<R: Read + std::io::Seek>(
     shared.ui.startup_window = false;
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub fn save_recent_paths(mut paths: Vec<PathBuf>) {
-    // clean up paths and remove any that start with _
-    paths.retain(|path| {
-        let filename = std::path::Path::new(path).file_name().unwrap();
-        let first_letter = filename.to_str().unwrap().to_string().chars().next();
-        first_letter.unwrap() != '_'
-    });
-    paths.dedup();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        // clean up paths and remove any that start with _
+        paths.retain(|path| {
+            let filename = std::path::Path::new(path).file_name().unwrap();
+            let first_letter = filename.to_str().unwrap().to_string().chars().next();
+            first_letter.unwrap() != '_'
+        });
+        paths.dedup();
 
-    fs::create_dir_all(recents_path().parent().unwrap()).unwrap();
-    let mut file = std::fs::File::create(&recents_path()).unwrap();
-    file.write_all(serde_json::to_string(&paths).unwrap().as_bytes())
-        .unwrap();
+        fs::create_dir_all(recents_path().parent().unwrap()).unwrap();
+        let mut file = std::fs::File::create(&recents_path()).unwrap();
+        file.write_all(serde_json::to_string(&paths).unwrap().as_bytes())
+            .unwrap();
+    }
 }
 
 // unused: use `bone.verts_edited` instead

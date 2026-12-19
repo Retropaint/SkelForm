@@ -853,8 +853,10 @@ impl Ui {
             .insert("".to_string(), "".to_string());
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn add_to_recent_paths(&mut self, to_add: &PathBuf) {
+        #[cfg(target_arch = "wasm32")]
+        return;
+
         let paths = &mut self.recent_file_paths;
 
         let filename = to_add.file_name().unwrap().to_str().unwrap();
@@ -2697,6 +2699,7 @@ pub enum Events {
     RenameSceneArm,
     EditSceneArm,
     SelectAllBones,
+    ImportCutscene,
 }
 
 enum_string!(Events);
@@ -2766,6 +2769,7 @@ impl EventState {
     generic_event!(restart_anims, Events::RestartAnims);
     generic_event!(select_all_textured_bones, Events::SelectAllTexturedBones);
     generic_event!(select_all_bones, Events::SelectAllBones);
+    generic_event!(import_cutscene, Events::ImportCutscene);
     event_with_value!(select_anim, Events::SelectAnim, anim_id, usize);
     event_with_value!(select_style, Events::SelectStyle, style_id, i32);
     event_with_value!(delete_bone, Events::DeleteBone, bone_id, usize);

@@ -1541,19 +1541,25 @@ impl BackendRenderer {
     pub fn save_cutscene(&self, shared: &mut Shared) -> std::io::Result<()> {
         // saving to a path set by user file dialog
         let mut save_path = shared.ui.file_paths.lock().unwrap()[0].clone();
-        save_path.set_extension("json");
+        save_path.set_extension("skfcs");
         shared.ui.changed_window_name = false;
         shared.events.open_modal("saving", true);
         *shared.ui.save_finished.lock().unwrap() = false;
         *shared.ui.saving.lock().unwrap() = Saving::None;
 
+        #[cfg(not(target_arch = "wasm32"))]
         shared.ui.add_to_recent_paths(&save_path);
 
         // user shouldn't be allowed to quit SkelForm until saving is done
         shared.ui.can_quit = false;
 
-        let mut file = File::create(save_path)?;
-        file.write_all(serde_json::to_string(&shared.cutscene)?.as_bytes())?;
+        // create zip file
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(save_path.clone())?);
+        let options = zip::write::FullFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        zip.start_file("cutscene.json", options.clone()).unwrap();
+        zip.write(serde_json::to_string(&shared.cutscene)?.as_bytes())?;
+        zip.finish()?;
 
         *shared.ui.save_finished.lock().unwrap() = true;
 

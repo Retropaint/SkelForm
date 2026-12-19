@@ -1504,7 +1504,10 @@ fn top_panel(
                     if top_bar_button(ui, "Import", None, &mut offset, config, true, shared_ui)
                         .clicked()
                     {
-                        events.toggle_cutscene_mode(true);
+                        #[cfg(target_arch = "wasm32")]
+                        crate::clickFileInput(false);
+                        #[cfg(not(target_arch = "wasm32"))]
+                        utils::open_import_dialog(&shared_ui.file_paths, &shared_ui.file_type);
                     }
                 });
             };

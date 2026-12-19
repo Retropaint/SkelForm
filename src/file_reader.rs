@@ -1,5 +1,6 @@
 //! Reading uploaded images to turn into textures.
 
+use std::io::Cursor;
 use std::sync::Mutex;
 
 use egui::TextureHandle;
@@ -56,7 +57,6 @@ pub fn read(
         let sel_tab = shared.ui.sel_tab;
         shared.sel_tab_mut().selections = SelectionState::init();
         shared.ui.sel_tab = sel_tab;
-
         shared.ui.last_selected = "".to_string();
 
         let br = &backend_renderer.as_ref();
@@ -241,11 +241,12 @@ pub fn add_pending_textures(
 }
 
 pub fn read_psd(
-    bytes: Vec<u8>,
+    cursor: Cursor<Vec<u8>>,
     shared: &mut Shared,
     backend_renderer: &Option<&BackendRenderer>,
     ctx: Option<&egui::Context>,
 ) {
+    let bytes: Vec<u8> = cursor.bytes().map(|b| b.unwrap()).collect();
     let psd = psd::Psd::from_bytes(&bytes).unwrap();
 
     // save armature to undo stack
@@ -710,43 +711,30 @@ pub fn import_file(
     backend_renderer: &Option<&BackendRenderer>,
     context: &Option<&egui::Context>,
 ) {
-    let ext = filepath
-        .file_name()
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .split('.')
-        .last()
-        .unwrap();
+    let filename = filepath.file_name().unwrap().to_str().unwrap();
+    let ext = filename.split('.').last().unwrap();
+    let cursor = std::io::Cursor::new(file);
     match ext {
-        "swf" => {
-            shared.events.open_modal("import_swf", false);
+        "swf" => shared.events.open_modal("import_swf", false),
+        "psd" => read_psd(cursor, shared, backend_renderer, *context),
+        "skfcs" => {
+            if let Err(e) = load_cutscene(cursor, shared) {
+                println!("{}", e);
+            }
         }
         "skf" | "skfe" | "skf~" => {
-            let cursor = std::io::Cursor::new(file);
-            #[cfg(target_arch = "wasm32")]
-            {
-                utils::import(cursor, shared, backend_renderer, *context, &filepath);
-            }
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                utils::import(cursor, shared, backend_renderer, *context, &filepath);
-                shared.ui.add_to_recent_paths(filepath);
-            }
+            utils::import(cursor, shared, backend_renderer, *context, &filepath);
+            shared.ui.add_to_recent_paths(filepath);
         }
-        "psd" => {
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                let file = std::fs::read(filepath).unwrap();
-                read_psd(file, shared, backend_renderer, *context);
-            }
-            #[cfg(target_arch = "wasm32")]
-            read_psd(file, shared, backend_renderer, *context)
-        }
-        _ => {
-            shared.events.open_modal("import_unrecognized", false);
-        }
+        _ => shared.events.open_modal("import_unrecognized", false),
     };
+}
+
+pub fn load_cutscene(cursor: Cursor<Vec<u8>>, shared: &mut Shared) -> std::io::Result<()> {
+    let mut zip = zip::ZipArchive::new(cursor)?;
+    let armature_file = zip.by_name("cutscene.json")?;
+    shared.cutscene = serde_json::from_reader(armature_file)?;
+    Ok(())
 }
 
 fn load_psd_tex(
