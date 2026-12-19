@@ -15,25 +15,20 @@ pub fn render(
     let camera = &cutscene.editor_camera;
 
     renderer::draw_gridline(render_pass, renderer, camera, config, queue);
+    let rp = render_pass;
 
     // render armatures
     for a in 0..cutscene.armatures.len() {
         let scenearm = &cutscene.armatures[a];
-        let tab = &tabs[scenearm.arm_idx];
+        if scenearm.arm_idx == -1 {
+            continue;
+        }
+
+        let tab = &tabs[scenearm.arm_idx as usize];
         let pos = scenearm.anim_pos;
         let buffer = &scenearm.bone_buffer;
         let anim_bones = &scenearm.animated_bones;
-        utils::render_scene_arm(
-            queue,
-            render_pass,
-            tab,
-            anim_bones,
-            camera,
-            &config,
-            1.,
-            pos,
-            buffer,
-        );
+        utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
     }
 
     // move camera

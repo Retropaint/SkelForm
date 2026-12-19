@@ -1253,14 +1253,12 @@ pub fn import(
 
     // add armature to list
     let mut replaced = false;
-    let mut idx: usize = usize::MAX;
     for a in 0..shared.tabs.len() {
         // replace existing empty armatures
         if shared.tabs[a].armature == Armature::default() {
             shared.tabs[a].armature = temp_arm.clone();
             shared.events.switch_to_armature(a);
             replaced = true;
-            idx = a;
             break;
         }
     }
@@ -1273,7 +1271,6 @@ pub fn import(
             bone_buffer: RenderBuffer::default(),
         });
         shared.events.switch_to_armature(shared.tabs.len() - 1);
-        idx = shared.tabs.len() - 1;
     }
 
     // update warnings for this armature
@@ -1290,10 +1287,11 @@ pub fn import(
         pos: Vec2::new(0., 0.),
         styles: vec![0],
         init_pos: Vec2::new(0., 0.),
-        arm_idx: idx,
+        arm_idx: -1,
         playing_anim: -1,
         ..Default::default()
     });
+    shared.cutscene.set_arm_idx(&shared.tabs);
 
     shared.events.unselect_all();
     shared.ui.startup_window = false;

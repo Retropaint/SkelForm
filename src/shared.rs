@@ -3360,7 +3360,7 @@ pub struct CutsceneArmature {
     #[serde(skip)]
     pub bone_buffer: RenderBuffer,
     #[serde(skip)]
-    pub arm_idx: usize,
+    pub arm_idx: i32,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
@@ -3416,7 +3416,7 @@ impl Cutscene {
             for arm in &mut self.armatures {
                 arm.anim_pos = arm.pos;
                 arm.anim_playing_anim = arm.playing_anim;
-                arm.animated_bones = tabs[arm.arm_idx].armature.bones.clone();
+                arm.animated_bones = tabs[arm.arm_idx as usize].armature.bones.clone();
             }
             return;
         }
@@ -3462,12 +3462,23 @@ impl Cutscene {
                 let init_frame =
                     kfs[utils::get_prev_frame(frame, kfs, arm.id, &AE::PlayingAnim)].frame;
                 let playing_frame = frame - init_frame as i32;
-                let tab_arm = &tabs[arm.arm_idx].armature;
+                let tab_arm = &tabs[arm.arm_idx as usize].armature;
                 arm.animated_bones =
                     tab_arm.get_animated_bones(arm.anim_playing_anim as usize, playing_frame);
             }
         }
         self.animation.check_reset_elapsed();
+    }
+
+    pub fn set_arm_idx(&mut self, tabs: &Vec<ArmatureTab>) {
+        for scenearm in &mut self.armatures {
+            let name = &scenearm.filename;
+            if let Some(idx) = tabs.iter().position(|tab| tab.armature.filename() == *name) {
+                scenearm.arm_idx = idx as i32
+            } else {
+                scenearm.arm_idx = -1;
+            }
+        }
     }
 }
 

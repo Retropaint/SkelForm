@@ -717,11 +717,10 @@ pub fn import_file(
     match ext {
         "swf" => shared.events.open_modal("import_swf", false),
         "psd" => read_psd(cursor, shared, backend_renderer, *context),
-        "skfcs" => {
-            if let Err(e) = load_cutscene(cursor, shared) {
-                println!("{}", e);
-            }
-        }
+        "skfcs" => match load_cutscene(cursor, shared) {
+            Ok(_) => shared.cutscene.open = true,
+            Err(e) => println!("{}", e),
+        },
         "skf" | "skfe" | "skf~" => {
             match utils::import(cursor, shared, backend_renderer, *context, &filepath) {
                 Ok(_) => shared.ui.add_to_recent_paths(filepath),

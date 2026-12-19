@@ -58,7 +58,7 @@ pub fn draw(
         ui.label("Animation:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let mut value = scenearm.anim_playing_anim;
-            let tab_arm = &tabs[scenearm.arm_idx].armature;
+            let tab_arm = &tabs[scenearm.arm_idx as usize].armature;
             let name = if scenearm.anim_playing_anim == -1 {
                 "None".to_string()
             } else {
