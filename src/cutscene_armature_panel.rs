@@ -1,5 +1,5 @@
 use crate::{
-    shared::{AnimElement, ArmatureTab, Cutscene, CutsceneArmature, EventState, Vec2},
+    shared::{AnimElement, Armature, ArmatureTab, Cutscene, CutsceneArmature, EventState, Vec2},
     ui::{EguiUi, TextInputOptions},
 };
 
@@ -54,26 +54,52 @@ pub fn draw(
         });
     });
 
+    // animation dropdown
     ui.horizontal(|ui| {
-        ui.label("Animation:");
+        ui.label("Armature:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let mut value = scenearm.anim_playing_anim;
-            let tab_arm = &tabs[scenearm.arm_idx as usize].armature;
-            let name = if scenearm.anim_playing_anim == -1 {
-                "None".to_string()
-            } else {
-                tab_arm.animations[value as usize].name.to_string()
-            };
-            let dropdown = egui::ComboBox::new("playinganim", "").selected_text(name);
+            let mut value = scenearm.filename.clone();
+            let dropdown = egui::ComboBox::new("armfilename", "").selected_text(&scenearm.filename);
             dropdown.show_ui(ui, |ui| {
-                for a in 0..tab_arm.animations.len() {
-                    let button =
-                        ui.selectable_value(&mut value, a as i32, &tab_arm.animations[a].name);
+                for t in 0..tabs.len() {
+                    let filename = tabs[t].armature.filename();
+                    let button = ui.selectable_value(&mut value, filename.clone(), &filename);
                     if button.clicked() {
-                        let pa = &AnimElement::PlayingAnim;
-                        events.edit_scene_arm(arm_id, pa, value as f32, "", frame);
+                        let af = &AnimElement::ArmFilename;
+                        events.edit_scene_arm(arm_id, af, 0., &value, frame);
                     };
                 }
+            });
+        });
+    });
+
+    // animation dropdown
+    ui.add_enabled_ui(cutscene.animating, |ui| {
+        ui.horizontal(|ui| {
+            ui.label("Animation:");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let mut value = scenearm.anim_playing_anim;
+                let tab_arm = if tabs.get(scenearm.arm_idx as usize) != None {
+                    &tabs[scenearm.arm_idx as usize].armature
+                } else {
+                    &Armature::default()
+                };
+                let name = if tab_arm.animations.get(value as usize) != None {
+                    tab_arm.animations[value as usize].name.to_string()
+                } else {
+                    "None".to_string()
+                };
+                let dropdown = egui::ComboBox::new("playinganim", "").selected_text(name);
+                dropdown.show_ui(ui, |ui| {
+                    for a in 0..tab_arm.animations.len() {
+                        let button =
+                            ui.selectable_value(&mut value, a as i32, &tab_arm.animations[a].name);
+                        if button.clicked() {
+                            let pa = &AnimElement::PlayingAnim;
+                            events.edit_scene_arm(arm_id, pa, value as f32, "", frame);
+                        };
+                    }
+                });
             });
         });
     });

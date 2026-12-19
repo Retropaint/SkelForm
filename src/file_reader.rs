@@ -718,7 +718,11 @@ pub fn import_file(
         "swf" => shared.events.open_modal("import_swf", false),
         "psd" => read_psd(cursor, shared, backend_renderer, *context),
         "skfcs" => match load_cutscene(cursor, shared) {
-            Ok(_) => shared.cutscene.open = true,
+            Ok(_) => {
+                shared.cutscene.set_arm_idx(&shared.tabs);
+                shared.cutscene.sel_arm_idx = -1;
+                shared.cutscene.open = true
+            }
             Err(e) => println!("{}", e),
         },
         "skf" | "skfe" | "skf~" => {

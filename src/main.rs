@@ -154,7 +154,7 @@ fn init_shared(shared: &mut Shared) {
     shared.ui.adjusting_anim_speed = -999.;
     shared.edit_mode.armature_split = 0.5;
     shared.cutscene.editor_camera.zoom = 2000.;
-    shared.cutscene.sel_arm_idx = usize::MAX;
+    shared.cutscene.sel_arm_idx = -1;
 
     shared.tabs.push(ArmatureTab {
         armature: Armature::default(),

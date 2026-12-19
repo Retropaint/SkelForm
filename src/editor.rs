@@ -112,10 +112,14 @@ pub fn iterate_events(
                 init_value = arm.playing_anim as f32;
                 arm.playing_anim = value as i32;
             }
+            AnimElement::ArmFilename => {
+                arm.filename = value_str.clone();
+                cutscene.set_arm_idx(tabs);
+            }
             _ => {}
         }
 
-        if cutscene.animating {
+        if cutscene.animating && element != AnimElement::ArmFilename {
             let anim = &mut cutscene.animation;
 
             // get or create keyframe in this frame, and set its value
@@ -1569,7 +1573,7 @@ pub fn simple_event(
             ui.changed_window_name = false;
         }
         Events::SelectCutsceneArmature => {
-            cutscene.sel_arm_idx = value as usize;
+            cutscene.sel_arm_idx = value as i32;
         }
         Events::ToggleCutsceneMode => {
             cutscene.open = value == 1.;
@@ -2126,6 +2130,7 @@ fn edit_bone(
         AnimElement::PivotScaleX => set!(bone.pivot_scale.x, f32),
         AnimElement::PivotScaleY => set!(bone.pivot_scale.y, f32),
         AnimElement::PlayingAnim => {}
+        AnimElement::ArmFilename => {}
     };
 
     if anim_frame == -1 {

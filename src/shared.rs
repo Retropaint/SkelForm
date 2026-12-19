@@ -2289,7 +2289,8 @@ pub enum AnimElement {
      /* N */ PivotScaleX, // NA
      /* O */ PivotScaleY, // NA
 
-     PlayingAnim // CU
+     PlayingAnim, // CU
+     ArmFilename // CU, NA
 }
 
 // iterable anim change icons IDs
@@ -3139,7 +3140,7 @@ impl EventState {
         self.str_values.push("".to_string())
     }
 
-    pub fn rename_scene_arm(&mut self, idx: usize, name: String) {
+    pub fn rename_scene_arm(&mut self, idx: i32, name: String) {
         self.events.push(Events::RenameSceneArm);
         self.values.push(idx as f32);
         self.str_values.push(name)
@@ -3162,7 +3163,7 @@ impl EventState {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct SelectionState {
     pub bone_ids: Vec<i32>,
     pub tex_ids: Vec<i32>,
@@ -3214,7 +3215,7 @@ impl SelectionState {
 }
 
 // Each armature tab stores this data individually.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct ArmatureTab {
     pub armature: Armature,
     pub undo_states: UndoStates,
@@ -3347,6 +3348,7 @@ pub struct CutsceneArmature {
 
     // Since armatures are referenced via index and they can be duplicated
     // in a cutscene, they need to keep their own bone states.
+    #[serde(skip)]
     pub animated_bones: Vec<Bone>,
 
     #[serde(skip_deserializing)]
@@ -3386,24 +3388,18 @@ pub struct Cutscene {
     #[serde(skip)]
     pub editor_camera: Camera,
     #[serde(skip)]
-    pub sel_arm_idx: usize,
+    pub sel_arm_idx: i32,
     #[serde(skip)]
     pub sel_anim_frame: i32,
 }
 
 impl Cutscene {
     pub fn sel_arm(&self) -> Option<&CutsceneArmature> {
-        if self.sel_arm_idx == usize::MAX {
-            return None;
-        }
-        Some(&self.armatures[self.sel_arm_idx])
+        self.armatures.get(self.sel_arm_idx as usize)
     }
 
     pub fn sel_arm_mut(&mut self) -> Option<&mut CutsceneArmature> {
-        if self.sel_arm_idx == usize::MAX {
-            return None;
-        }
-        Some(&mut self.armatures[self.sel_arm_idx])
+        self.armatures.get_mut(self.sel_arm_idx as usize)
     }
 
     pub fn arm_mut(&mut self, id: i32) -> Option<&mut CutsceneArmature> {
@@ -3414,6 +3410,9 @@ impl Cutscene {
         if !self.animating || self.animation.keyframes.len() == 0 {
             // armature isn't being animated - reset to scene fields
             for arm in &mut self.armatures {
+                if arm.arm_idx == -1 {
+                    continue;
+                }
                 arm.anim_pos = arm.pos;
                 arm.anim_playing_anim = arm.playing_anim;
                 arm.animated_bones = tabs[arm.arm_idx as usize].armature.bones.clone();

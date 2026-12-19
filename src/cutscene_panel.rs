@@ -114,7 +114,7 @@ pub fn draw_hierarchy(
 
     // camera button
     let is_hovering = shared_ui.hovering_scene_arm == -2;
-    let is_selected = cutscene.sel_arm_idx == usize::MAX;
+    let is_selected = cutscene.sel_arm_idx == -2;
     let button = panel_button(is_hovering, is_selected, "Camera", config, ui);
     if button.hovered() {
         hovering = true;
@@ -129,13 +129,13 @@ pub fn draw_hierarchy(
         if shared_ui.hovering_scene_arm == a as i32 {
             selected_col += Color::new(20, 20, 20, 0);
         }
-        if cutscene.sel_arm_idx == a {
+        if cutscene.sel_arm_idx == a as i32 {
             selected_col += Color::new(20, 20, 20, 0);
         }
 
         // armature button
         let is_hovering = shared_ui.hovering_scene_arm == a as i32;
-        let is_selected = cutscene.sel_arm_idx == a;
+        let is_selected = cutscene.sel_arm_idx == a as i32;
         let name = if cutscene.armatures[a].name != "" {
             &cutscene.armatures[a].name
         } else {
