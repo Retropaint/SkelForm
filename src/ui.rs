@@ -1413,15 +1413,9 @@ fn top_panel(
             return;
         }
         egui::MenuBar::new().ui(ui, |ui| {
+            let sel = &selections;
             menu_file_button(
-                ui,
-                &config,
-                shared_ui,
-                events,
-                &selections,
-                &armature,
-                edit_mode,
-                &camera,
+                ui, &config, shared_ui, events, &sel, &armature, edit_mode, &camera,
             );
             menu_edit_button(ui, &config, &shared_ui, events, copy_buffer);
             menu_view_button(ui, &config, &shared_ui, events);
@@ -1443,39 +1437,28 @@ fn top_panel(
             ui.menu_button(title!(&shared_ui.loc("top_bar.help.heading")), |ui| {
                 ui.set_width(90.);
                 //let str_user_docs = &shared.ui.loc("top_bar.help.user_docs");
-                let str_user_docs = &shared_ui.loc("top_bar.help.user_docs");
-                if top_bar_button(ui, str_user_docs, None, &mut offset, config, true, s_ui)
-                    .clicked()
-                {
+                let str = &shared_ui.loc("top_bar.help.user_docs");
+                if top_bar_button(ui, str, None, &mut offset, config, true, s_ui).clicked() {
                     utils::open_docs(true, "");
                 }
-                let str_dev_docs = &shared_ui.loc("top_bar.help.dev_docs");
-                if top_bar_button(ui, str_dev_docs, None, &mut offset, config, true, s_ui).clicked()
-                {
+                let str = &shared_ui.loc("top_bar.help.dev_docs");
+                if top_bar_button(ui, str, None, &mut offset, config, true, s_ui).clicked() {
                     utils::open_docs(false, "");
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 {
-                    let str_binary = &shared_ui.loc("top_bar.help.binary_folder");
-                    if top_bar_button(ui, str_binary, None, &mut offset, config, true, s_ui)
-                        .clicked()
-                    {
+                    let str = &shared_ui.loc("top_bar.help.binary_folder");
+                    if top_bar_button(ui, str, None, &mut offset, config, true, s_ui).clicked() {
                         match open::that(utils::bin_path()) {
-                            Err(_) => {}
                             Ok(file) => file,
+                            Err(_) => {}
                         };
                     }
-                }
-
-                #[cfg(not(target_arch = "wasm32"))]
-                {
-                    let str_config = &shared_ui.loc("top_bar.help.config_folder");
-                    if top_bar_button(ui, str_config, None, &mut offset, config, true, s_ui)
-                        .clicked()
-                    {
+                    let str = &shared_ui.loc("top_bar.help.config_folder");
+                    if top_bar_button(ui, str, None, &mut offset, config, true, s_ui).clicked() {
                         match open::that(config_path().parent().unwrap()) {
-                            Err(_) => {}
                             Ok(file) => file,
+                            Err(_) => {}
                         };
                     }
                 }
@@ -1496,7 +1479,7 @@ fn top_panel(
             } else {
                 ui.menu_button(title!("Cutscene"), |ui| {
                     ui.set_width(90.);
-                    if top_bar_button(ui, "New", None, &mut offset, config, true, shared_ui)
+                    if top_bar_button(ui, "Switch", None, &mut offset, config, true, shared_ui)
                         .clicked()
                     {
                         events.toggle_cutscene_mode(true);

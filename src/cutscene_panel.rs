@@ -54,11 +54,14 @@ pub fn draw(
         ui.horizontal(|ui| {
             ui.heading("Scene");
 
-            // New Bone button
+            // Import Armature button
             ui.with_layout(Layout::right_to_left(Align::Max), |ui| {
-                let button = ui.skf_button("Import");
+                let button = ui.skf_button("Import Arm.");
                 if button.clicked() {
-                    events.new_bone(-1);
+                    #[cfg(target_arch = "wasm32")]
+                    crate::clickFileInput(false);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    utils::open_import_dialog(&shared_ui.file_paths, &shared_ui.file_type);
                 }
             });
         });
@@ -70,7 +73,7 @@ pub fn draw(
         let area = scroll_area.show(ui, |ui| {
             // hierarchy
             let frame = Frame::default().inner_margin(5.);
-            let (zone, dragged) = ui.dnd_drop_zone::<i32, _>(frame, |ui| {
+            let (zone, _) = ui.dnd_drop_zone::<i32, _>(frame, |ui| {
                 ui.set_width(ui.available_width());
 
                 // make frame always take up available top-side space
