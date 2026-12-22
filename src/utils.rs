@@ -1289,6 +1289,7 @@ pub fn import(
         init_pos: Vec2::new(0., 0.),
         arm_idx: -1,
         playing_anim: -1,
+        zoom: -1.,
         ..Default::default()
     });
     shared.cutscene.set_arm_idx(&shared.tabs);

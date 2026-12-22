@@ -3350,9 +3350,13 @@ pub struct CutsceneArmature {
     pub name: String,
     pub filename: String,
     pub pos: Vec2,
+    pub scale: Vec2,
     pub styles: Vec<usize>,
     #[serde(default = "default_neg_one")]
     pub playing_anim: i32,
+
+    #[serde(skip_serializing_if = "is_f32_neg")]
+    pub zoom: f32,
 
     // Since armatures are referenced via index and they can be duplicated
     // in a cutscene, they need to keep their own bone states.
@@ -3384,7 +3388,6 @@ pub struct CutsceneCamera {
 #[serde(default)]
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
-    pub camera: CutsceneCamera,
     pub animation: Animation,
 
     #[serde(skip)]
@@ -3407,7 +3410,7 @@ impl Cutscene {
     }
 
     pub fn sel_cam(&self) -> bool {
-        self.sel_arm_idx == -2
+        self.sel_arm_idx == 0
     }
 
     pub fn sel_arm_mut(&mut self) -> Option<&mut CutsceneArmature> {
@@ -3612,6 +3615,10 @@ fn is_false(value: &bool) -> bool {
 
 fn is_vec2_max(value: &Vec2) -> bool {
     *value == Vec2::new(f32::MAX, f32::MAX)
+}
+
+fn is_f32_neg(value: &f32) -> bool {
+    *value == -1.
 }
 
 pub fn f32_as_bool(value: f32) -> bool {

@@ -97,20 +97,20 @@ pub fn iterate_events(
         let mut init_value = 0.;
         match element {
             AnimElement::PositionX => {
-                init_value = cutscene.camera.pos.x;
-                cutscene.camera.pos.x = value;
+                init_value = cutscene.armatures[0].pos.x;
+                cutscene.armatures[0].pos.x = value;
             }
             AnimElement::PositionY => {
-                init_value = cutscene.camera.pos.y;
-                cutscene.camera.pos.y = value;
+                init_value = cutscene.armatures[0].pos.y;
+                cutscene.armatures[0].pos.y = value;
             }
             AnimElement::ScaleX => {
-                init_value = cutscene.camera.size.x;
-                cutscene.camera.size.x = value;
+                init_value = cutscene.armatures[0].scale.x;
+                cutscene.armatures[0].scale.x = value;
             }
             AnimElement::ScaleY => {
-                init_value = cutscene.camera.size.y;
-                cutscene.camera.size.y = value;
+                init_value = cutscene.armatures[0].scale.y;
+                cutscene.armatures[0].scale.y = value;
             }
             _ => {}
         }
@@ -1616,7 +1616,7 @@ pub fn simple_event(
         }
         Events::SelectCutsceneArmature => {
             cutscene.sel_arm_idx = value as i32;
-            if cutscene.sel_arm_idx == -2 {
+            if cutscene.sel_arm_idx == 0 {
                 ui.last_selected = "scenecam".to_string();
             } else {
                 ui.last_selected = "scenearm".to_string();

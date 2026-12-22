@@ -106,18 +106,6 @@ pub fn draw_hierarchy(
     def_line_col += Color::new(20, 20, 20, 0);
     let mut hovering = false;
 
-    // camera button
-    let is_hovering = shared_ui.hovering_scene_arm == -2;
-    let is_selected = cutscene.sel_arm_idx == -2;
-    let button = panel_button(is_hovering, is_selected, "Camera", config, ui);
-    if button.hovered() {
-        hovering = true;
-        shared_ui.hovering_scene_arm = -2;
-    }
-    if button.clicked() {
-        events.select_cutscene_armature(-2);
-    }
-
     for a in 0..cutscene.armatures.len() {
         let mut selected_col = config.colors.dark_accent;
         if shared_ui.hovering_scene_arm == a as i32 {

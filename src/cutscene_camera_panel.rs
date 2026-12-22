@@ -18,7 +18,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Position:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let pos = cutscene.camera.pos;
+            let pos = cutscene.armatures[0].pos;
 
             // position Y
             let (edited, value, _) = ui.float_input("posX".to_string(), shared_ui, pos.y, 1., None);
@@ -40,7 +40,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Size:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let size = cutscene.camera.size;
+            let size = cutscene.armatures[0].scale;
 
             // position Y
             let (edited, value, _) =

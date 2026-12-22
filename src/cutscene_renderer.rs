@@ -44,8 +44,8 @@ pub fn render(
         let frame = cutscene.sel_anim_frame;
         type AE = AnimElement;
         if cutscene.sel_cam() {
-            events.edit_scene_cam(&AE::PositionX, cutscene.camera.pos.x - vel.x, frame);
-            events.edit_scene_cam(&AE::PositionY, cutscene.camera.pos.y - vel.y, frame);
+            events.edit_scene_cam(&AE::PositionX, cutscene.armatures[0].pos.x - vel.x, frame);
+            events.edit_scene_cam(&AE::PositionY, cutscene.armatures[0].pos.y - vel.y, frame);
         } else if cutscene.sel_arm() != None {
             let arm = cutscene.sel_arm().unwrap();
             events.edit_scene_arm(arm.id, &AE::PositionX, arm.pos.x - vel.x, &"", frame);
@@ -63,27 +63,27 @@ fn render_camera(
     let mut verts = vec![];
     let mut indices = vec![];
     let cs = &cutscene;
-    let cam = &cutscene.camera;
+    let cam = &cutscene.armatures[0];
     macro_rules! vert {
         ($p1:expr, $p2:expr) => {
             add_line_vert(cam.pos + $p1, cam.pos + $p2, cs, &mut verts, &mut indices);
         };
     }
     vert!(
-        Vec2::new(-cam.size.x / 2., cam.size.y / 2.),
-        Vec2::new(cam.size.x / 2., cam.size.y / 2.)
+        Vec2::new(-cam.scale.x / 2., cam.scale.y / 2.),
+        Vec2::new(cam.scale.x / 2., cam.scale.y / 2.)
     );
     vert!(
-        Vec2::new(cam.size.x / 2., -cam.size.y / 2.),
-        Vec2::new(cam.size.x / 2., cam.size.y / 2.)
+        Vec2::new(cam.scale.x / 2., -cam.scale.y / 2.),
+        Vec2::new(cam.scale.x / 2., cam.scale.y / 2.)
     );
     vert!(
-        Vec2::new(-cam.size.x / 2., -cam.size.y / 2.),
-        Vec2::new(cam.size.x / 2., -cam.size.y / 2.)
+        Vec2::new(-cam.scale.x / 2., -cam.scale.y / 2.),
+        Vec2::new(cam.scale.x / 2., -cam.scale.y / 2.)
     );
     vert!(
-        Vec2::new(-cam.size.x / 2., -cam.size.y / 2.),
-        Vec2::new(-cam.size.x / 2., cam.size.y / 2.)
+        Vec2::new(-cam.scale.x / 2., -cam.scale.y / 2.),
+        Vec2::new(-cam.scale.x / 2., cam.scale.y / 2.)
     );
 
     render_pass.set_bind_group(0, &renderer.generic_bindgroup, &[]);
