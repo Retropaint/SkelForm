@@ -17,7 +17,6 @@ pub fn draw(
     events: &mut EventState,
     config: &Config,
     cutscene: &Cutscene,
-    selections: &SelectionState,
     shared_ui: &mut crate::Ui,
     camera: &Camera,
 ) {
@@ -78,14 +77,7 @@ pub fn draw(
 
                 // make frame always take up available top-side space
                 ui.set_min_height(ui.available_height());
-
-                if cutscene.armatures.len() != 0 {
-                    let sel = &selections;
-                    draw_hierarchy(ui, shared_ui, sel, &cutscene, &config, events);
-                } else {
-                    ui.add_space(5.);
-                    //ui::empty_armature_starters(shared_ui, config, ui);
-                }
+                draw_hierarchy(ui, shared_ui, &cutscene, &config, events);
                 ui.add_space(4.);
             });
 
@@ -105,7 +97,6 @@ pub fn draw(
 pub fn draw_hierarchy(
     ui: &mut egui::Ui,
     shared_ui: &mut crate::Ui,
-    selections: &SelectionState,
     cutscene: &Cutscene,
     config: &Config,
     events: &mut EventState,
@@ -124,7 +115,7 @@ pub fn draw_hierarchy(
         shared_ui.hovering_scene_arm = -2;
     }
     if button.clicked() {
-        events.select_cutscene_armature(usize::MAX);
+        events.select_cutscene_armature(-2);
     }
 
     for a in 0..cutscene.armatures.len() {
@@ -150,8 +141,7 @@ pub fn draw_hierarchy(
             shared_ui.hovering_scene_arm = a as i32;
         }
         if button.clicked() {
-            events.select_cutscene_armature(a);
-            shared_ui.last_selected = "scenearm".to_string();
+            events.select_cutscene_armature(a as i32);
         }
         if button.secondary_clicked() {
             shared_ui.context_menu.show(&format!("scenearm_{}", a));

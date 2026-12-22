@@ -33,20 +33,24 @@ pub fn render(
 
     render_camera(cutscene, renderer, rp, queue);
 
-    // move camera
+    // move editor camera
     if input.right_down && !input.mouse_pressed_on_ui {
         let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
         events.edit_cutscene_editor_camera(camera.pos + vel, camera.zoom);
     }
 
-    // move armature
-    if input.left_down && !input.mouse_pressed_on_ui && cutscene.sel_arm() != None {
+    if input.left_down && !input.mouse_pressed_on_ui {
         let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
-        let arm = cutscene.sel_arm().unwrap();
         let frame = cutscene.sel_anim_frame;
         type AE = AnimElement;
-        events.edit_scene_arm(arm.id, &AE::PositionX, arm.pos.x - vel.x, &"", frame);
-        events.edit_scene_arm(arm.id, &AE::PositionY, arm.pos.y - vel.y, &"", frame);
+        if cutscene.sel_cam() {
+            events.edit_scene_cam(&AE::PositionX, cutscene.camera.pos.x - vel.x, frame);
+            events.edit_scene_cam(&AE::PositionY, cutscene.camera.pos.y - vel.y, frame);
+        } else if cutscene.sel_arm() != None {
+            let arm = cutscene.sel_arm().unwrap();
+            events.edit_scene_arm(arm.id, &AE::PositionX, arm.pos.x - vel.x, &"", frame);
+            events.edit_scene_arm(arm.id, &AE::PositionY, arm.pos.y - vel.y, &"", frame);
+        }
     }
 }
 
@@ -81,6 +85,8 @@ fn render_camera(
         Vec2::new(-cam.size.x / 2., -cam.size.y / 2.),
         Vec2::new(-cam.size.x / 2., cam.size.y / 2.)
     );
+
+    render_pass.set_bind_group(0, &renderer.generic_bindgroup, &[]);
     renderer::setup_render_buffer(&renderer.ring_buffer, &verts, &indices, queue);
     let buffer = &mut renderer.ring_buffer;
     renderer::draw(buffer, render_pass, 0, indices.len());

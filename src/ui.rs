@@ -292,18 +292,11 @@ pub fn draw(
         } else {
             &tabs[shared_ui.sel_tab].armature.animations
         };
+        let camera = &tabs[shared_ui.sel_tab].camera;
+        let bones = &tabs[shared_ui.sel_tab].armature.bones;
         style_once!(keyframe_editor::draw(
-            context,
-            shared_ui,
-            input,
-            config,
-            sel,
-            events,
-            &edit_mode,
-            &tabs[shared_ui.sel_tab].camera,
-            animations,
-            &tabs[shared_ui.sel_tab].armature.bones,
-            cutscene
+            context, shared_ui, input, config, sel, events, &edit_mode, &camera, animations,
+            &bones, cutscene
         ));
     }
 
@@ -320,14 +313,9 @@ pub fn draw(
             &tabs[shared_ui.sel_tab].camera
         ));
     } else {
+        let camera = &tabs[shared_ui.sel_tab].camera;
         style_once!(cutscene_panel::draw(
-            context,
-            events,
-            config,
-            &cutscene,
-            &tabs[shared_ui.sel_tab].selections,
-            shared_ui,
-            &tabs[shared_ui.sel_tab].camera
+            context, events, config, &cutscene, shared_ui, camera
         ));
     }
 
@@ -376,7 +364,9 @@ pub fn draw(
                 .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
             scroll_area.show(ui, |ui| {
                 let last_selected = &shared_ui.last_selected;
-                if last_selected == "scenearm" && cutscene.sel_arm() != None {
+                if last_selected == "scenecam" {
+                    cutscene_camera_panel::draw(ui, shared_ui, cutscene, events);
+                } else if last_selected == "scenearm" && cutscene.sel_arm() != None {
                     let sel_arm = cutscene.sel_arm().unwrap();
                     cutscene_armature_panel::draw(ui, shared_ui, cutscene, sel_arm, events, tabs);
                 } else if last_selected == "bone" {

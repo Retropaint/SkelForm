@@ -59,6 +59,7 @@ pub mod atlas_modal;
 pub mod backwards_compat;
 pub mod bone_panel;
 pub mod cutscene_armature_panel;
+pub mod cutscene_camera_panel;
 pub mod cutscene_panel;
 pub mod cutscene_renderer;
 pub mod editor;

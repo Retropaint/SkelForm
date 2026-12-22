@@ -56,31 +56,19 @@ pub fn draw<T: AnimListElement>(
                     resize.show(ui, |ui| {
                         egui::Frame::new().show(ui, |ui| {
                             ui.vertical(|ui| {
-                                draw_animations_list(
-                                    ui,
-                                    shared_ui,
-                                    &anims,
-                                    config,
-                                    selections.anim,
-                                    events,
-                                );
+                                let anim = selections.anim;
+                                draw_animations_list(ui, shared_ui, &anims, config, anim, events);
                             })
                         });
                     });
 
                     if selections.anim != usize::MAX {
                         let sel_anim = &anims[selections.anim];
+                        let anim_idx = selections.anim;
+                        let anim_frame = selections.anim_frame;
                         timeline_editor(
-                            ui,
-                            selections.anim,
-                            selections.anim_frame,
-                            events,
-                            shared_ui,
-                            config,
-                            input,
-                            edit_mode,
-                            sel_anim,
-                            elements,
+                            ui, anim_idx, anim_frame, events, shared_ui, config, input, edit_mode,
+                            sel_anim, elements,
                         );
                     }
                 }
@@ -261,7 +249,7 @@ fn draw_animations_list(
 fn timeline_editor<T: AnimListElement>(
     ui: &mut egui::Ui,
     sel_anim: usize,
-    sel_anim_frame: i32,
+    sel_frame: i32,
     events: &mut EventState,
     shared_ui: &mut crate::Ui,
     config: &Config,
@@ -353,27 +341,11 @@ fn timeline_editor<T: AnimListElement>(
             // so that the remaining height can be taken up by timeline graph.
             let timeline = ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
                 draw_bottom_bar(
-                    ui,
-                    sel_anim,
-                    sel_anim_frame,
-                    &config,
-                    &anim,
-                    shared_ui,
-                    events,
-                    edit_mode,
+                    ui, sel_anim, sel_frame, &config, &anim, shared_ui, events, edit_mode,
                 );
                 let blh = bones_list_height;
                 draw_timeline_graph(
-                    ui,
-                    width,
-                    hitbox,
-                    shared_ui,
-                    config,
-                    sel_anim_frame,
-                    anim,
-                    events,
-                    input,
-                    blh,
+                    ui, width, hitbox, shared_ui, config, sel_frame, anim, events, input, blh,
                 );
             });
 

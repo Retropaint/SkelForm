@@ -90,7 +90,50 @@ pub fn iterate_events(
         _ => {}
     }
 
-    if event == Events::EditSceneArm {
+    if event == Events::EditSceneCam {
+        // edit requested field
+        let value = events.values[1];
+        let element = AnimElement::from_repr(events.values[0] as usize).unwrap();
+        let mut init_value = 0.;
+        match element {
+            AnimElement::PositionX => {
+                init_value = cutscene.camera.pos.x;
+                cutscene.camera.pos.x = value;
+            }
+            AnimElement::PositionY => {
+                init_value = cutscene.camera.pos.y;
+                cutscene.camera.pos.y = value;
+            }
+            AnimElement::ScaleX => {
+                init_value = cutscene.camera.size.x;
+                cutscene.camera.size.x = value;
+            }
+            AnimElement::ScaleY => {
+                init_value = cutscene.camera.size.y;
+                cutscene.camera.size.y = value;
+            }
+            _ => {}
+        }
+
+        if cutscene.animating && element != AnimElement::ArmFilename {
+            let anim = &mut cutscene.animation;
+
+            // get or create keyframe in this frame, and set its value
+            let anim_frame = events.values[2] as i32;
+            let el = element.clone();
+            let kf = anim.check_if_in_keyframe(-2, anim_frame, el).1;
+            anim.keyframes[kf].value = value;
+
+            // get or create keyframe in this frame, and set its value
+            let (has_0th, frame0) = anim.check_if_in_keyframe(-2, 0, element);
+            if !has_0th {
+                anim.keyframes[frame0].value = init_value;
+            }
+        }
+
+        events.events.remove(0);
+        events.values.drain(0..=2);
+    } else if event == Events::EditSceneArm {
         // edit requested field
         let actor_id = events.values[0] as i32;
         let value = events.values[2];
@@ -124,9 +167,8 @@ pub fn iterate_events(
 
             // get or create keyframe in this frame, and set its value
             let anim_frame = events.values[3] as i32;
-            let kf = anim
-                .check_if_in_keyframe(actor_id, anim_frame, element.clone())
-                .1;
+            let el = element.clone();
+            let kf = anim.check_if_in_keyframe(actor_id, anim_frame, el).1;
             anim.keyframes[kf].value = value;
             anim.keyframes[kf].value_str = value_str.clone();
 
@@ -1574,6 +1616,11 @@ pub fn simple_event(
         }
         Events::SelectCutsceneArmature => {
             cutscene.sel_arm_idx = value as i32;
+            if cutscene.sel_arm_idx == -2 {
+                ui.last_selected = "scenecam".to_string();
+            } else {
+                ui.last_selected = "scenearm".to_string();
+            }
         }
         Events::ToggleCutsceneMode => {
             cutscene.open = value == 1.;

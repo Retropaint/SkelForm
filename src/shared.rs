@@ -2700,6 +2700,7 @@ pub enum Events {
     EditSceneArm,
     SelectAllBones,
     ImportCutscene,
+    EditSceneCam,
 }
 
 enum_string!(Events);
@@ -2827,7 +2828,7 @@ impl EventState {
     event_with_value!(set_armature_split, Events::SetArmatureSplit, value, f32);
     event_with_value!(switch_to_armature, Events::SwitchToArmature, value, usize);
     #[rustfmt::skip]    event_with_value!(remove_tab, Events::RemoveTab, idx, usize);
-    #[rustfmt::skip]    event_with_value!(select_cutscene_armature, Events::SelectCutsceneArmature, idx, usize);
+    #[rustfmt::skip]    event_with_value!(select_cutscene_armature, Events::SelectCutsceneArmature, idx, i32);
     #[rustfmt::skip]    event_with_value!(duplicate_scene_arm, Events::DuplicateSceneArmature, idx, usize);
     event_with_value!(increment_frame, Events::IncrementFrame, inc, i32);
     event_with_value!(increment_keyframe, Events::IncrementKeyframe, inc, i32);
@@ -3161,6 +3162,13 @@ impl EventState {
         self.values.push(anim_frame as f32);
         self.str_values.push(value_str.to_string());
     }
+
+    pub fn edit_scene_cam(&mut self, element: &AnimElement, value: f32, anim_frame: i32) {
+        self.events.push(Events::EditSceneCam);
+        self.values.push((element.clone() as usize) as f32);
+        self.values.push(value as f32);
+        self.values.push(anim_frame as f32);
+    }
 }
 
 #[derive(Default, Clone, PartialEq)]
@@ -3396,6 +3404,10 @@ pub struct Cutscene {
 impl Cutscene {
     pub fn sel_arm(&self) -> Option<&CutsceneArmature> {
         self.armatures.get(self.sel_arm_idx as usize)
+    }
+
+    pub fn sel_cam(&self) -> bool {
+        self.sel_arm_idx == -2
     }
 
     pub fn sel_arm_mut(&mut self) -> Option<&mut CutsceneArmature> {
