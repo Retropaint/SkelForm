@@ -775,7 +775,7 @@ pub fn mouse_vel(input: &InputStates, camera: &Camera) -> Vec2 {
     mouse_prev_world - mouse_world
 }
 
-fn vert(pos: Option<Vec2>, col: Option<Color>, uv: Option<Vec2>) -> Vertex {
+pub fn vert(pos: Option<Vec2>, col: Option<Color>, uv: Option<Vec2>) -> Vertex {
     Vertex {
         pos: pos.unwrap_or_default(),
         color: col.unwrap_or_default(),
@@ -1860,7 +1860,7 @@ pub fn vert_lines(
     (all_verts, all_indices, hovered_once)
 }
 
-fn draw_line(origin: Vec2, target: Vec2) -> (Vec<Vertex>, Vec<u32>) {
+pub fn draw_line(origin: Vec2, target: Vec2) -> (Vec<Vertex>, Vec<u32>) {
     let dir = target - origin;
 
     let width = 2.5;
@@ -2430,7 +2430,7 @@ pub fn draw_kites(
 }
 
 // Add vertex and index data to the specified buffer.
-fn setup_render_buffer(
+pub fn setup_render_buffer(
     buffer: &RenderBuffer,
     verts: &Vec<Vertex>,
     indices: &Vec<u32>,

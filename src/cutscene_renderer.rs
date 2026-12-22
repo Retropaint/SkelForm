@@ -1,6 +1,6 @@
 use wgpu::{Queue, RenderPass};
 
-use crate::*;
+use crate::{renderer::world_vert, *};
 
 pub fn render(
     renderer: &mut Renderer,
@@ -31,6 +31,8 @@ pub fn render(
         utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
     }
 
+    render_camera(cutscene, renderer, rp, queue);
+
     // move camera
     if input.right_down && !input.mouse_pressed_on_ui {
         let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
@@ -46,4 +48,57 @@ pub fn render(
         events.edit_scene_arm(arm.id, &AE::PositionX, arm.pos.x - vel.x, &"", frame);
         events.edit_scene_arm(arm.id, &AE::PositionY, arm.pos.y - vel.y, &"", frame);
     }
+}
+
+fn render_camera(
+    cutscene: &Cutscene,
+    renderer: &mut Renderer,
+    render_pass: &mut RenderPass,
+    queue: &Queue,
+) {
+    let mut verts = vec![];
+    let mut indices = vec![];
+    let cs = &cutscene;
+    let cam = &cutscene.camera;
+    macro_rules! vert {
+        ($p1:expr, $p2:expr) => {
+            add_line_vert(cam.pos + $p1, cam.pos + $p2, cs, &mut verts, &mut indices);
+        };
+    }
+    vert!(
+        Vec2::new(-cam.size.x / 2., cam.size.y / 2.),
+        Vec2::new(cam.size.x / 2., cam.size.y / 2.)
+    );
+    vert!(
+        Vec2::new(cam.size.x / 2., -cam.size.y / 2.),
+        Vec2::new(cam.size.x / 2., cam.size.y / 2.)
+    );
+    vert!(
+        Vec2::new(-cam.size.x / 2., -cam.size.y / 2.),
+        Vec2::new(cam.size.x / 2., -cam.size.y / 2.)
+    );
+    vert!(
+        Vec2::new(-cam.size.x / 2., -cam.size.y / 2.),
+        Vec2::new(-cam.size.x / 2., cam.size.y / 2.)
+    );
+    renderer::setup_render_buffer(&renderer.ring_buffer, &verts, &indices, queue);
+    let buffer = &mut renderer.ring_buffer;
+    renderer::draw(buffer, render_pass, 0, indices.len());
+}
+
+pub fn add_line_vert(
+    p1: Vec2,
+    p2: Vec2,
+    cutscene: &Cutscene,
+    line_verts: &mut Vec<Vertex>,
+    line_indices: &mut Vec<u32>,
+) {
+    let v1 = renderer::vert(Some(p1), None, None);
+    let v2 = renderer::vert(Some(p2), None, None);
+    let aspect_ratio = cutscene.editor_camera.aspect_ratio();
+    let wv1 = world_vert(v1, &cutscene.editor_camera, aspect_ratio, Vec2::default());
+    let wv2 = world_vert(v2, &cutscene.editor_camera, aspect_ratio, Vec2::default());
+    let (mut verts, mut indices) = renderer::draw_line(wv1.pos, wv2.pos);
+    line_verts.append(&mut verts);
+    renderer::add_offseted_indices(&mut indices, line_indices);
 }
