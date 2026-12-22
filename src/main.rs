@@ -160,6 +160,7 @@ fn init_shared(shared: &mut Shared) {
         id: 0,
         name: "Camera".to_string(),
         filename: "$camera".to_string(),
+        playing_anim: -1,
         ..Default::default()
     }];
 

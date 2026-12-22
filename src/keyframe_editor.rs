@@ -42,6 +42,7 @@ pub fn draw<T: AnimListElement>(
                 // animations list
                 if cutscene.open {
                     let frame = cutscene.sel_anim_frame;
+                    let elements = &cutscene.armatures;
                     timeline_editor(
                         ui, 0, frame, events, shared_ui, config, input, edit_mode, &anims[0],
                         elements,

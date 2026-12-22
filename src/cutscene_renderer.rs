@@ -66,7 +66,8 @@ fn render_camera(
     let cam = &cutscene.armatures[0];
     macro_rules! vert {
         ($p1:expr, $p2:expr) => {
-            add_line_vert(cam.pos + $p1, cam.pos + $p2, cs, &mut verts, &mut indices);
+            let pos = cam.anim_pos;
+            add_line_vert(pos + $p1, pos + $p2, cs, &mut verts, &mut indices);
         };
     }
     vert!(

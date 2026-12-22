@@ -3377,6 +3377,24 @@ pub struct CutsceneArmature {
     pub arm_idx: i32,
 }
 
+impl AnimListElement for CutsceneArmature {
+    fn id(&self) -> i32 {
+        self.id
+    }
+
+    fn name(&self) -> &String {
+        &self.name
+    }
+
+    fn anim_folded(&self) -> bool {
+        false
+    }
+
+    fn is_bone() -> bool {
+        true
+    }
+}
+
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 pub struct CutsceneCamera {
     pub pos: Vec2,

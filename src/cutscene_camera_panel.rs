@@ -18,7 +18,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Position:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let pos = cutscene.armatures[0].pos;
+            let pos = cutscene.armatures[0].anim_pos;
 
             // position Y
             let (edited, value, _) = ui.float_input("posX".to_string(), shared_ui, pos.y, 1., None);

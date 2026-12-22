@@ -121,11 +121,11 @@ pub fn iterate_events(
             // get or create keyframe in this frame, and set its value
             let anim_frame = events.values[2] as i32;
             let el = element.clone();
-            let kf = anim.check_if_in_keyframe(-2, anim_frame, el).1;
+            let kf = anim.check_if_in_keyframe(0, anim_frame, el).1;
             anim.keyframes[kf].value = value;
 
             // get or create keyframe in this frame, and set its value
-            let (has_0th, frame0) = anim.check_if_in_keyframe(-2, 0, element);
+            let (has_0th, frame0) = anim.check_if_in_keyframe(0, 0, element);
             if !has_0th {
                 anim.keyframes[frame0].value = init_value;
             }
