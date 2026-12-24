@@ -1071,7 +1071,7 @@ fn simulate_physics(armature_bones: &mut Vec<Bone>, constructed_bones: &mut Vec<
 
             // swing orbit based on position momentum
             // eg;
-            // moving to the right would have a velocity of (1, 0).
+            // moving to the right would have a velocity of (1, 0), and an angle of 0°.
             // this vel will be reversed ((-1, 0)), and its angle will be 180°.
             // the orbit will be influenced towards this angle.
             // The strength of this influence is based on the user's sway value.
@@ -1207,7 +1207,7 @@ pub fn inverse_kinematics(bones: &mut Vec<Bone>, target: Vec2) {
         arc_ik(bones, root, target)
     }
 
-    // rotating bones
+    // point each bone to the next one
     let end_bone = bones.last().unwrap();
     let mut tip_pos = end_bone.pos;
     for b in (0..bones.len()).rev() {
@@ -1495,13 +1495,6 @@ pub fn inheritance(
 
         // inherit parent
         if let Some(parent) = parent {
-            let mut orbit_rot = parent.rot;
-
-            // apply orbital difference, if rotation sway is active
-            if arm_bones.len() > 0 && bones[i].phys_sway > 0. {
-                orbit_rot -= bones[i].phys_global_orbit_diff
-            }
-
             if is_facing_left(parent.scale) {
                 bones[i].rot = -bones[i].rot;
             }
@@ -1524,6 +1517,13 @@ pub fn inheritance(
                 ((parent.scale.x * sin).powi(2) + (parent.scale.y * cos).powi(2)).sqrt() * dir.y,
             );
             bones[i].scale *= inherited_scale;
+
+            let mut orbit_rot = parent.rot;
+
+            // apply orbital difference, if rotation sway is active
+            if arm_bones.len() > 0 && bones[i].phys_sway > 0. {
+                orbit_rot -= bones[i].phys_global_orbit_diff
+            }
 
             // apply parent's rotation to bone
             bones[i].rot += orbit_rot;
