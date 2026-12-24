@@ -665,9 +665,8 @@ pub fn render(
                 mouse.x *= tab.camera.aspect_ratio();
                 let bone = bones.iter().find(|b| b.id == *sel_id).unwrap();
                 let center = vert(Some(bone.pos), None, None);
-                let cam = &world_camera(&tab.camera, &config);
                 let aspect_ratio = tab.camera.aspect_ratio();
-                let cw = world_vert(center, cam, aspect_ratio, Vec2::default());
+                let cw = world_vert(center, &tab.camera, aspect_ratio, Vec2::default());
                 let (mut verts, mut indices) = draw_line(cw.pos, mouse);
                 line_verts.append(&mut verts);
                 add_offseted_indices(&mut indices, &mut line_indices);
@@ -757,16 +756,6 @@ pub fn draw_armature(
         draw(&buffer, render_pass, curr_indices, indices_end);
         curr_indices += bone.indices.len();
     }
-}
-
-pub fn world_camera(camera: &Camera, config: &Config) -> Camera {
-    let mut cam = camera.clone();
-    match config.layout {
-        UiLayout::Right => cam.pos.x += 1500. * camera.aspect_ratio(),
-        UiLayout::Left => cam.pos.x -= 1500. * camera.aspect_ratio(),
-        _ => {}
-    };
-    cam
 }
 
 pub fn mouse_vel(input: &InputStates, camera: &Camera) -> Vec2 {
@@ -1330,8 +1319,7 @@ pub fn edit_bone(
     }
 
     let bone_vert = vert(Some(bone.pos), None, None);
-    let cam = &world_camera(&camera, &config);
-    let bone_center = world_vert(bone_vert, cam, camera.aspect_ratio(), Vec2::default());
+    let bone_center = world_vert(bone_vert, camera, camera.aspect_ratio(), Vec2::default());
 
     // mouse velocity to be used for moving and scaling
     let mut mouse_vel = mouse_vel(&input, &camera) * camera.zoom;
@@ -1971,7 +1959,7 @@ fn draw_rect(
 
     let mut point_verts = vec![];
     let ar = camera.aspect_ratio();
-    let mut cam = world_camera(&camera, &config);
+    let mut cam = camera.clone();
     cam.pos = camera_pos;
     let pivot = Vec2::new(0., 0.);
     for vert in temp_verts {
@@ -2112,8 +2100,6 @@ pub fn draw_gridline(
         return;
     }
 
-    let cam = world_camera(camera, config);
-
     let col = Color::new(
         config.colors.gridline.r,
         config.colors.gridline.g,
@@ -2121,7 +2107,7 @@ pub fn draw_gridline(
         255,
     );
 
-    let width = 0.005 * cam.zoom;
+    let width = 0.005 * camera.zoom;
     let regular_color = Color::new(col.r, col.g, col.b, 38);
     let highlight_color = Color::new(col.r, col.g, col.b, 255);
 
@@ -2130,12 +2116,12 @@ pub fn draw_gridline(
     let mut i: u32 = 0;
 
     // draw vertical lines
-    let mut x = (cam.pos.x - cam.zoom / camera.aspect_ratio()).round();
+    let mut x = (camera.pos.x - camera.zoom / camera.aspect_ratio()).round();
     x = -x.abs();
 
     // snap to first line
     x += (x % config.gridline_gap as f32).abs();
-    let right_side = cam.pos.x + cam.zoom / camera.aspect_ratio();
+    let right_side = camera.pos.x + camera.zoom / camera.aspect_ratio();
     while x < right_side {
         let color = if x == 0. {
             highlight_color
@@ -2149,12 +2135,12 @@ pub fn draw_gridline(
     }
 
     // draw horizontal lines
-    let mut y = (cam.pos.y - cam.zoom).round();
+    let mut y = (camera.pos.y - camera.zoom).round();
     y = -y.abs();
 
     // snap to first line
     y += (y % config.gridline_gap as f32).abs();
-    let top_side = cam.pos.y + cam.zoom;
+    let top_side = camera.pos.y + camera.zoom;
     while y < top_side {
         let color = if y == 0. {
             highlight_color
@@ -2195,7 +2181,7 @@ pub fn draw_horizontal_line(
     color: Color,
 ) -> Vec<Vertex> {
     let edge = camera.zoom * 5.;
-    let c = &world_camera(camera, config);
+    let c = &camera;
     let vertices: Vec<Vertex> = vec![
         vert!((Vec2::new(c.pos.x - edge, y) - c.pos) / c.zoom, color),
         vert!((Vec2::new(c.pos.x, width + y) - c.pos) / c.zoom, color),
@@ -2212,7 +2198,7 @@ pub fn draw_vertical_line(
     color: Color,
 ) -> Vec<Vertex> {
     let edge = camera.zoom * 5.;
-    let c = &world_camera(camera, config);
+    let c = &camera;
     let r = camera.aspect_ratio();
     let vertices: Vec<Vertex> = vec![
         vert!((Vec2::new(x, c.pos.y - edge) - c.pos) / c.zoom * r, color),
@@ -2251,7 +2237,6 @@ pub fn draw_render_points(
     events: &mut EventState,
     armature: &Armature,
 ) {
-    let cam = world_camera(&camera, &config);
     let zero = Vec2::default();
     let mut point_verts = vec![];
     let mut point_indices = vec![];
@@ -2298,7 +2283,7 @@ pub fn draw_render_points(
         } * camera.zoom;
 
         let (mut this_verts, mut this_indices) = draw_point(
-            &zero, &camera, &config, &bone.pos, color, cam.pos, 0., elapsed,
+            &zero, &camera, &config, &bone.pos, color, camera.pos, 0., elapsed,
         );
 
         // bones can be selected by clicking on their point
@@ -2312,7 +2297,7 @@ pub fn draw_render_points(
                 color += Color::new(64, 64, 64, 255);
             }
             (this_verts, this_indices) = draw_point(
-                &zero, &camera, &config, &bone.pos, color, cam.pos, 0., elapsed,
+                &zero, &camera, &config, &bone.pos, color, camera.pos, 0., elapsed,
             );
 
             let mut on_click_id = bone.id;
@@ -2373,7 +2358,6 @@ pub fn draw_kites(
         return;
     }
 
-    let cam = world_camera(&camera, &config);
     let mut kite_verts = vec![];
     let mut kite_indices = vec![];
 
@@ -2414,7 +2398,7 @@ pub fn draw_kites(
         }
         #[rustfmt::skip]
         let (mut this_verts, mut this_indices) = draw_flow_kite(
-            &Vec2::new(0., 0.), &camera, &config, &renderer.temp_arm.bones[p].pos, color, cam.pos, kite_rot, kite_width
+            &Vec2::new(0., 0.), &camera, &config, &renderer.temp_arm.bones[p].pos, color, camera.pos, kite_rot, kite_width
         );
         kite_verts.append(&mut this_verts);
         add_offseted_indices(&mut this_indices, &mut kite_indices);
@@ -2509,16 +2493,15 @@ fn transform_ring(
     renderer.on_point |= on_point;
 
     // draw rot and scale rings
-    let cam = world_camera(&camera, &config);
     let mut rot_col = config.colors.transform_rings;
     let mut scale_col = config.colors.transform_rings;
     let rot_radius = distance_rot * camera.zoom * size_elapsed;
     let scale_radius = distance_scale * camera.zoom * size_elapsed;
     scale_col -= Color::new(25, 25, 25, 0);
     #[rustfmt::skip]
-    let (mut verts_rot, mut indices_rot) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, rot_col, cam.pos, 0., rot_radius);
+    let (mut verts_rot, mut indices_rot) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, rot_col, camera.pos, 0., rot_radius);
     #[rustfmt::skip]
-    let (mut verts_scale, mut indices_scale) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, cam.pos, 0., scale_radius);
+    let (mut verts_scale, mut indices_scale) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, camera.pos, 0., scale_radius);
     verts_rot.extend_from_slice(&mut verts_scale);
     add_offseted_indices(&mut indices_scale, &mut indices_rot);
     setup_render_buffer(&renderer.ring_buffer, &verts_rot, &indices_rot, queue);
@@ -2532,7 +2515,7 @@ fn transform_ring(
     }
     render_pass.set_bind_group(0, &renderer.circle_bindgroup, &[]);
     #[rustfmt::skip]
-    let (mut sel_verts, mut sel_indices) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, rot_col, cam.pos, 0., rot_radius);
+    let (mut sel_verts, mut sel_indices) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, rot_col, camera.pos, 0., rot_radius);
 
     // setup scale background
     if temporary != 2 {
@@ -2542,7 +2525,7 @@ fn transform_ring(
     }
     render_pass.set_bind_group(0, &renderer.circle_bindgroup, &[]);
     #[rustfmt::skip]
-    let (mut sel_verts1, mut sel_indices1) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, cam.pos, 0., scale_radius);
+    let (mut sel_verts1, mut sel_indices1) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, camera.pos, 0., scale_radius);
 
     // draw both backgrounds
     sel_verts.append(&mut sel_verts1);
@@ -2594,12 +2577,11 @@ pub fn setup_world_verts(
         }
         let size = tex.unwrap().size;
 
-        let cam = world_camera(&camera, &config);
         for v in 0..armature.bones[b].vertices.len() {
             let tb = &mut armature.bones[b];
             let left = if is_facing_left(tb.scale) { -1. } else { 1. };
             let final_pivot = utils::rotate(&(size * tb.pivot_pos), tb.rot * left) * tb.scale;
-            let mut vert = world_vert(tb.vertices[v], &cam, camera.aspect_ratio(), final_pivot);
+            let mut vert = world_vert(tb.vertices[v], &camera, camera.aspect_ratio(), final_pivot);
             vert.tint = tb.tint * tint;
             vert.add_color = Color::new(0, 0, 0, 0);
 
