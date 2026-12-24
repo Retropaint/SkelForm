@@ -1036,16 +1036,26 @@ impl BackendRenderer {
             // render cutscene
             shared.cutscene.editor_camera.window = shared.tabs[shared.ui.sel_tab].camera.window;
             shared.cutscene.animate(&shared.tabs);
-            cutscene_renderer::render(
-                &mut shared.renderer,
-                &shared.cutscene,
-                &shared.config,
-                &self.gpu.queue,
-                render_pass,
-                &shared.tabs,
-                &shared.input,
-                &mut shared.events,
-            );
+            if shared.cutscene.stage {
+                cutscene_renderer::render_screenshot(
+                    &shared.cutscene,
+                    &shared.config,
+                    &self.gpu.queue,
+                    render_pass,
+                    &shared.tabs,
+                );
+            } else {
+                cutscene_renderer::render(
+                    &mut shared.renderer,
+                    &shared.cutscene,
+                    &shared.config,
+                    &self.gpu.queue,
+                    render_pass,
+                    &shared.tabs,
+                    &shared.input,
+                    &mut shared.events,
+                );
+            }
         } else {
             // render armature
             self.render_other_armatures(0, shared.ui.sel_tab, render_pass, shared);

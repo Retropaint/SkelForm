@@ -2499,6 +2499,15 @@ fn animate_bar(
             }
             shared_ui.anim_bar.scale = ui.min_rect().size().into();
         });
+        if cutscene.open {
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.skf_button("Stage").clicked() {
+                        events.toggle_cutscene_stage(!cutscene.stage);
+                    }
+                })
+            });
+        }
         shared_ui.anim_bar.scale = ui.min_rect().size().into();
     });
 }

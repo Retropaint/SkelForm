@@ -123,7 +123,7 @@ pub fn render_screenshot(
     let res = cutscene.cam().scale;
     let camera = &Camera {
         pos: cutscene.cam().pos,
-        zoom: res.y / cutscene.cam().zoom,
+        zoom: res.y / cutscene.cam().zoom / 2.,
         on_ui: false,
         window: res,
     };
