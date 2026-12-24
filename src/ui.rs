@@ -892,6 +892,7 @@ pub fn kb_inputs(
             shared_ui.feedback_modal = false;
             shared_ui.lang_input = "".to_string();
         } else {
+            events.toggle_cutscene_stage(false);
             events.unselect_all();
         }
         shared_ui.context_menu.id = "".to_string();
