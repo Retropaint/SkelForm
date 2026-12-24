@@ -18,7 +18,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Position:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let pos = cutscene.armatures[0].anim_pos;
+            let pos = cutscene.cam().anim_pos;
 
             // position Y
             let (edited, value, _) = ui.float_input("posX".to_string(), shared_ui, pos.y, 1., None);
@@ -40,7 +40,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Resolution:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let size = cutscene.armatures[0].anim_scale;
+            let size = cutscene.cam().anim_scale;
 
             // position Y
             let (edited, value, _) =
@@ -64,7 +64,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Zoom:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let zoom = cutscene.armatures[0].anim_zoom;
+            let zoom = cutscene.cam().anim_zoom;
 
             // position Y
             let (edited, value, _) = ui.float_input("zoom".to_string(), shared_ui, zoom, 1., None);

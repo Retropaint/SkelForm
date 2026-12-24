@@ -2701,6 +2701,7 @@ pub enum Events {
     SelectAllBones,
     ImportCutscene,
     EditSceneCam,
+    ToggleCutsceneStage,
 }
 
 enum_string!(Events);
@@ -3141,6 +3142,12 @@ impl EventState {
         self.str_values.push("".to_string())
     }
 
+    pub fn toggle_cutscene_stage(&mut self, toggle: bool) {
+        self.events.push(Events::ToggleCutsceneStage);
+        self.values.push(if toggle { 1. } else { 0. });
+        self.str_values.push("".to_string())
+    }
+
     pub fn rename_scene_arm(&mut self, idx: i32, name: String) {
         self.events.push(Events::RenameSceneArm);
         self.values.push(idx as f32);
@@ -3419,6 +3426,8 @@ pub struct Cutscene {
     #[serde(skip)]
     pub open: bool,
     #[serde(skip)]
+    pub stage: bool,
+    #[serde(skip)]
     pub editor_camera: Camera,
     #[serde(skip)]
     pub sel_arm_idx: i32,
@@ -3427,12 +3436,16 @@ pub struct Cutscene {
 }
 
 impl Cutscene {
-    pub fn sel_arm(&self) -> Option<&CutsceneArmature> {
-        self.armatures.get(self.sel_arm_idx as usize)
+    // camera is always the first armature
+    pub fn cam(&self) -> &CutsceneArmature {
+        &self.armatures[0]
     }
-
     pub fn sel_cam(&self) -> bool {
         self.sel_arm_idx == 0
+    }
+
+    pub fn sel_arm(&self) -> Option<&CutsceneArmature> {
+        self.armatures.get(self.sel_arm_idx as usize)
     }
 
     pub fn sel_arm_mut(&mut self) -> Option<&mut CutsceneArmature> {

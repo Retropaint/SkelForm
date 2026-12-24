@@ -44,7 +44,7 @@ pub fn render(
         let frame = cutscene.sel_anim_frame;
         type AE = AnimElement;
         if cutscene.sel_cam() {
-            let new_pos = cutscene.armatures[0].anim_pos - vel;
+            let new_pos = cutscene.cam().anim_pos - vel;
             events.edit_scene_arm(0, &AE::PositionX, new_pos.x, &"", frame);
             events.edit_scene_arm(0, &AE::PositionY, new_pos.y, &"", frame);
         } else if cutscene.sel_arm() != None {
@@ -64,7 +64,7 @@ fn render_camera(
     let mut verts = vec![];
     let mut indices = vec![];
     let cs = &cutscene;
-    let cam = &cutscene.armatures[0];
+    let cam = &cutscene.cam();
     macro_rules! vert {
         ($p1:expr, $p2:expr) => {
             let pos = cam.anim_pos;
@@ -111,4 +111,33 @@ pub fn add_line_vert(
     let (mut verts, mut indices) = renderer::draw_line(wv1.pos, wv2.pos);
     line_verts.append(&mut verts);
     renderer::add_offseted_indices(&mut indices, line_indices);
+}
+
+pub fn render_screenshot(
+    cutscene: &Cutscene,
+    config: &Config,
+    queue: &Queue,
+    rp: &mut RenderPass,
+    tabs: &Vec<ArmatureTab>,
+) {
+    let res = cutscene.cam().scale;
+    let camera = &Camera {
+        pos: cutscene.cam().pos,
+        zoom: res.y / cutscene.cam().zoom,
+        on_ui: false,
+        window: res,
+    };
+
+    for a in 0..cutscene.armatures.len() {
+        let scenearm = &cutscene.armatures[a];
+        if scenearm.arm_idx == -1 {
+            continue;
+        }
+
+        let tab = &tabs[scenearm.arm_idx as usize];
+        let pos = scenearm.anim_pos;
+        let buffer = &scenearm.bone_buffer;
+        let anim_bones = &scenearm.animated_bones;
+        utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
+    }
 }

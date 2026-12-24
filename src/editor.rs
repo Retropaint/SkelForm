@@ -1686,6 +1686,15 @@ pub fn simple_event(
             tab.selections.bone_ids = tab.armature.bones.iter().map(|b| b.id).collect();
             ui.last_selected = "bone".to_string();
         }
+        Events::ToggleCutsceneStage => {
+            cutscene.stage = value == 1.;
+            ui.last_selected = "".to_string();
+
+            // prevent armatures from being translucent
+            for tab in tabs {
+                tab.selections.bone_ids = vec![];
+            }
+        }
         _ => {}
     }
 }

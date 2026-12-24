@@ -2482,12 +2482,13 @@ fn animate_bar(
     window.show(egui_ctx, |ui| {
         ui.horizontal(|ui| {
             let str_armature;
-            let anim_open = if cutscene.open {
+            let anim_open;
+            if cutscene.open {
                 str_armature = "Scene".to_string();
-                cutscene.animating
+                anim_open = cutscene.animating;
             } else {
                 str_armature = shared_ui.loc("armature_panel.heading");
-                edit_mode.anim_open
+                anim_open = edit_mode.anim_open;
             };
             if selection_button(str_armature, !anim_open, ui).clicked() {
                 events.toggle_anim_panel_open(0);
