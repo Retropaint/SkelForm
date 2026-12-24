@@ -74,20 +74,20 @@ fn render_camera(
         };
     }
     vert!(
-        Vec2::new(-cam.scale.x / 2., cam.scale.y / 2.),
-        Vec2::new(cam.scale.x / 2., cam.scale.y / 2.)
+        Vec2::new(-cam.anim_scale.x / 2., cam.anim_scale.y / 2.),
+        Vec2::new(cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
     );
     vert!(
-        Vec2::new(cam.scale.x / 2., -cam.scale.y / 2.),
-        Vec2::new(cam.scale.x / 2., cam.scale.y / 2.)
+        Vec2::new(cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
+        Vec2::new(cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
     );
     vert!(
-        Vec2::new(-cam.scale.x / 2., -cam.scale.y / 2.),
-        Vec2::new(cam.scale.x / 2., -cam.scale.y / 2.)
+        Vec2::new(-cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
+        Vec2::new(cam.anim_scale.x / 2., -cam.anim_scale.y / 2.)
     );
     vert!(
-        Vec2::new(-cam.scale.x / 2., -cam.scale.y / 2.),
-        Vec2::new(-cam.scale.x / 2., cam.scale.y / 2.)
+        Vec2::new(-cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
+        Vec2::new(-cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
     );
 
     render_pass.set_bind_group(0, &renderer.generic_bindgroup, &[]);

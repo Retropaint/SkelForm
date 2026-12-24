@@ -3371,6 +3371,8 @@ pub struct CutsceneArmature {
     #[serde(skip)]
     pub anim_pos: Vec2,
     #[serde(skip)]
+    pub anim_scale: Vec2,
+    #[serde(skip)]
     pub anim_playing_anim: i32,
 
     #[serde(skip)]
@@ -3449,6 +3451,7 @@ impl Cutscene {
                     arm.animated_bones = tabs[arm.arm_idx as usize].armature.bones.clone();
                 }
                 arm.anim_pos = arm.pos;
+                arm.anim_scale = arm.scale;
                 arm.anim_zoom = arm.zoom;
                 arm.anim_playing_anim = arm.playing_anim;
             }
@@ -3478,6 +3481,8 @@ impl Cutscene {
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
+            arm.anim_scale.x = anim.interpolate_keyframes(arm.id, AE::ScaleX, arm.scale.x, frame);
+            arm.anim_scale.y = anim.interpolate_keyframes(arm.id, AE::ScaleY, arm.scale.y, frame);
             arm.anim_zoom = anim.interpolate_keyframes(arm.id, AE::Zindex, arm.zoom, frame);
 
             // processing currently playing animation

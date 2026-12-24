@@ -40,7 +40,7 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Resolution:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let size = cutscene.armatures[0].scale;
+            let size = cutscene.armatures[0].anim_scale;
 
             // position Y
             let (edited, value, _) =
