@@ -161,6 +161,7 @@ pub fn iterate_events(
             AnimElement::PositionX => set!(arm.pos.x, f32),
             AnimElement::PositionY => set!(arm.pos.y, f32),
             AnimElement::PlayingAnim => set!(arm.playing_anim, i32),
+            AnimElement::Zindex => set!(arm.zoom, f32),
             AnimElement::ArmFilename => {
                 arm.filename = value_str.clone();
                 cutscene.set_arm_idx(tabs);

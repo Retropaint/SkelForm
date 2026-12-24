@@ -3367,6 +3367,8 @@ pub struct CutsceneArmature {
     pub init_pos: Vec2,
 
     #[serde(skip)]
+    pub anim_zoom: f32,
+    #[serde(skip)]
     pub anim_pos: Vec2,
     #[serde(skip)]
     pub anim_playing_anim: i32,
@@ -3447,6 +3449,7 @@ impl Cutscene {
                     arm.animated_bones = tabs[arm.arm_idx as usize].armature.bones.clone();
                 }
                 arm.anim_pos = arm.pos;
+                arm.anim_zoom = arm.zoom;
                 arm.anim_playing_anim = arm.playing_anim;
             }
             return;
@@ -3472,20 +3475,10 @@ impl Cutscene {
                 }};
             }
 
-            macro_rules! prev_str {
-                ($element:expr, $default:expr) => {{
-                    let prev = utils::get_prev_frame(frame, kfs, arm.id, &$element);
-                    if prev != usize::MAX {
-                        self.animation.keyframes[prev].value_str.clone()
-                    } else {
-                        $default
-                    }
-                }};
-            }
-
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
+            arm.anim_zoom = anim.interpolate_keyframes(arm.id, AE::Zindex, arm.zoom, frame);
 
             // processing currently playing animation
             arm.anim_playing_anim = prev_frame!(AE::PlayingAnim, arm.playing_anim) as i32;

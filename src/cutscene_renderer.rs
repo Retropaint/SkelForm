@@ -68,8 +68,8 @@ fn render_camera(
     macro_rules! vert {
         ($p1:expr, $p2:expr) => {
             let pos = cam.anim_pos;
-            let p1 = pos + $p1 * cam.zoom;
-            let p2 = pos + $p2 * cam.zoom;
+            let p1 = pos + $p1 / cam.anim_zoom;
+            let p2 = pos + $p2 / cam.anim_zoom;
             add_line_vert(p1, p2, cs, &mut verts, &mut indices);
         };
     }

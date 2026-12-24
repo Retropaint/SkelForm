@@ -24,14 +24,14 @@ pub fn draw(
             let (edited, value, _) = ui.float_input("posX".to_string(), shared_ui, pos.y, 1., None);
             ui.label("Y:");
             if edited {
-                events.edit_scene_cam(&AnimElement::PositionY, value, frame);
+                events.edit_scene_arm(0, &AnimElement::PositionY, value, "", frame);
             }
 
             // position X
             let (edited, value, _) = ui.float_input("posY".to_string(), shared_ui, pos.x, 1., None);
             ui.label("X:");
             if edited {
-                events.edit_scene_cam(&AnimElement::PositionX, value, frame);
+                events.edit_scene_arm(0, &AnimElement::PositionX, value, "", frame);
             }
         });
     });
@@ -47,7 +47,7 @@ pub fn draw(
                 ui.float_input("sizeY".to_string(), shared_ui, size.y, 1., None);
             ui.label("Y:");
             if edited {
-                events.edit_scene_cam(&AnimElement::ScaleY, value, frame);
+                events.edit_scene_arm(0, &AnimElement::ScaleY, value, "", frame);
             }
 
             // position X
@@ -55,7 +55,7 @@ pub fn draw(
                 ui.float_input("sizeX".to_string(), shared_ui, size.x, 1., None);
             ui.label("X:");
             if edited {
-                events.edit_scene_cam(&AnimElement::ScaleX, value, frame);
+                events.edit_scene_arm(0, &AnimElement::ScaleX, value, "", frame);
             }
         });
     });
@@ -64,12 +64,12 @@ pub fn draw(
     ui.horizontal(|ui| {
         ui.label("Zoom:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let zoom = cutscene.armatures[0].zoom;
+            let zoom = cutscene.armatures[0].anim_zoom;
 
             // position Y
             let (edited, value, _) = ui.float_input("zoom".to_string(), shared_ui, zoom, 1., None);
             if edited {
-                events.edit_scene_cam(&AnimElement::Zindex, value, frame);
+                events.edit_scene_arm(0, &AnimElement::Zindex, value, "", frame);
             }
         });
     });
