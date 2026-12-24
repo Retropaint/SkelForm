@@ -119,13 +119,14 @@ pub fn render_screenshot(
     queue: &Queue,
     rp: &mut RenderPass,
     tabs: &Vec<ArmatureTab>,
+    window: Vec2,
 ) {
     let res = cutscene.cam().scale;
     let camera = &Camera {
         pos: cutscene.cam().pos,
         zoom: res.y / cutscene.cam().zoom / 2.,
         on_ui: false,
-        window: res,
+        window: window / res.y,
     };
 
     for a in 0..cutscene.armatures.len() {

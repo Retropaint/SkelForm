@@ -1043,12 +1043,14 @@ impl BackendRenderer {
             shared.cutscene.editor_camera.window = shared.tabs[shared.ui.sel_tab].camera.window;
             shared.cutscene.animate(&shared.tabs);
             if shared.cutscene.stage {
+                let window = shared.tabs[0].camera.window;
                 cutscene_renderer::render_screenshot(
                     &shared.cutscene,
                     &shared.config,
                     &self.gpu.queue,
                     render_pass,
                     &shared.tabs,
+                    window,
                 );
             } else {
                 cutscene_renderer::render(
