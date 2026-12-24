@@ -2703,6 +2703,7 @@ pub enum Events {
     EditSceneCam,
     ToggleCutsceneStage,
     EditCutsceneClearColor,
+    ToggleCutsceneBlackBars,
 }
 
 enum_string!(Events);
@@ -3184,6 +3185,12 @@ impl EventState {
         self.values.push(clear.g as f32);
         self.values.push(clear.b as f32);
     }
+
+    pub fn toggle_cutscene_black_bars(&mut self, toggle: bool) {
+        self.events.push(Events::ToggleCutsceneBlackBars);
+        self.values.push(toggle as i32 as f32);
+        self.str_values.push("".to_string());
+    }
 }
 
 #[derive(Default, Clone, PartialEq)]
@@ -3436,6 +3443,8 @@ pub struct Cutscene {
     pub open: bool,
     #[serde(skip)]
     pub stage: bool,
+    #[serde(skip)]
+    pub black_bars: bool,
     #[serde(skip)]
     pub editor_camera: Camera,
     #[serde(skip)]

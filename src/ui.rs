@@ -48,29 +48,6 @@ pub fn draw(
 
     default_styling(context, &config);
 
-    // show global transforms of selected bone if holding ;
-    if input.global_bone && tabs[shared_ui.sel_tab].selections.bone_ids.len() != 0 {
-        if let Some(bone) = temp_bones
-            .iter()
-            .find(|bone| bone.id == tabs[shared_ui.sel_tab].selections.sel_bone())
-        {
-            let area_pos = egui::Pos2::new(0., 0.);
-            let area = egui::Area::new("globl_bone".into()).fixed_pos(area_pos);
-            area.show(context, |ui| {
-                let frame = egui::Frame::popup(ui.style());
-                frame.show(ui, |ui| {
-                    ui.label("Global Transforms for this bone");
-                    ui.label("");
-                    ui.set_min_size(Vec2::new(200., 100.).into());
-                    ui.label(format!(
-                        "Pos X: {}\nPos Y: {}\nScale X: {}\nScale Y: {}\nRot: {}",
-                        bone.pos.x, bone.pos.y, bone.scale.x, bone.scale.y, bone.rot,
-                    ));
-                });
-            });
-        }
-    }
-
     // context menu
     let is_different = shared_ui.context_menu.id != shared_ui.context_menu.last_id;
     let is_closed = shared_ui.context_menu.id == "";
@@ -419,13 +396,8 @@ pub fn draw(
             });
             shared_ui.bone_panel_rect = Some(ui.min_rect());
         });
-        draw_resizable_panel(
-            bone_panel_id,
-            panel,
-            events,
-            context,
-            &tabs[shared_ui.sel_tab].camera,
-        );
+        let camera = &tabs[shared_ui.sel_tab].camera;
+        draw_resizable_panel(bone_panel_id, panel, events, context, &camera);
     }
 
     // create bone(s) from texture(s) if dropped on renderer
@@ -694,6 +666,29 @@ pub fn draw(
     // clear dragging_element if nothing is being dragged
     if context.dragged_id() == None {
         shared_ui.dragging_element = "".to_string();
+    }
+
+    // show global transforms of selected bone if holding ;
+    if input.global_bone && tabs[shared_ui.sel_tab].selections.bone_ids.len() != 0 {
+        if let Some(bone) = temp_bones
+            .iter()
+            .find(|bone| bone.id == tabs[shared_ui.sel_tab].selections.sel_bone())
+        {
+            let area_pos = egui::Pos2::new(0., 0.);
+            let area = egui::Area::new("globl_bone".into()).fixed_pos(area_pos);
+            area.show(context, |ui| {
+                let frame = egui::Frame::popup(ui.style());
+                frame.show(ui, |ui| {
+                    ui.label("Global Transforms for this bone");
+                    ui.label("");
+                    ui.set_min_size(Vec2::new(200., 100.).into());
+                    ui.label(format!(
+                        "Pos X: {}\nPos Y: {}\nScale X: {}\nScale Y: {}\nRot: {}",
+                        bone.pos.x, bone.pos.y, bone.scale.x, bone.scale.y, bone.rot,
+                    ));
+                });
+            });
+        }
     }
 }
 
@@ -2529,6 +2524,16 @@ fn animate_bar(
                                 .edit_cutscene_clear_color(Color::new(col[0], col[1], col[2], 255));
                         }
                     }
+                })
+            });
+
+            ui.horizontal(|ui| {
+                ui.label("Black Bars:");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let mut checked = cutscene.black_bars;
+                    if ui.checkbox(&mut checked, "").clicked() {
+                        events.toggle_cutscene_black_bars(checked);
+                    };
                 })
             });
         }

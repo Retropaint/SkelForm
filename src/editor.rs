@@ -1700,6 +1700,9 @@ pub fn simple_event(
                 tab.selections.bone_ids = vec![];
             }
         }
+        Events::ToggleCutsceneBlackBars => {
+            cutscene.black_bars = value == 1.;
+        }
         _ => {}
     }
 }

@@ -113,7 +113,7 @@ pub fn add_line_vert(
     renderer::add_offseted_indices(&mut indices, line_indices);
 }
 
-pub fn render_screenshot(
+pub fn render_stage(
     cutscene: &Cutscene,
     config: &Config,
     queue: &Queue,

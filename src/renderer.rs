@@ -1891,7 +1891,7 @@ pub fn create_tex_rect(tex_size: &Vec2) -> (Vec<Vertex>, Vec<u32>) {
     (verts, indices)
 }
 
-fn draw_point(
+pub fn draw_point(
     offset: &Vec2,
     camera: &Camera,
     config: &Config,
