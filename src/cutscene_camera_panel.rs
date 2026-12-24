@@ -38,7 +38,7 @@ pub fn draw(
 
     // Size fields
     ui.horizontal(|ui| {
-        ui.label("Size:");
+        ui.label("Resolution:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let size = cutscene.armatures[0].scale;
 
@@ -56,6 +56,20 @@ pub fn draw(
             ui.label("X:");
             if edited {
                 events.edit_scene_cam(&AnimElement::ScaleX, value, frame);
+            }
+        });
+    });
+
+    // Zoom
+    ui.horizontal(|ui| {
+        ui.label("Zoom:");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let zoom = cutscene.armatures[0].zoom;
+
+            // position Y
+            let (edited, value, _) = ui.float_input("zoom".to_string(), shared_ui, zoom, 1., None);
+            if edited {
+                events.edit_scene_cam(&AnimElement::Zindex, value, frame);
             }
         });
     });

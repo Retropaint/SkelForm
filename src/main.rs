@@ -161,6 +161,8 @@ fn init_shared(shared: &mut Shared) {
         name: "Camera".to_string(),
         filename: "$camera".to_string(),
         playing_anim: -1,
+        scale: Vec2::new(1920., 1080.),
+        zoom: 1.,
         ..Default::default()
     }];
 

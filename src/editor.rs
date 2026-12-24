@@ -112,6 +112,10 @@ pub fn iterate_events(
                 init_value = cutscene.armatures[0].scale.y;
                 cutscene.armatures[0].scale.y = value;
             }
+            AnimElement::Zindex => {
+                init_value = cutscene.armatures[0].zoom;
+                cutscene.armatures[0].zoom = value;
+            }
             _ => {}
         }
 
@@ -141,20 +145,22 @@ pub fn iterate_events(
         let element = AnimElement::from_repr(events.values[1] as usize).unwrap();
         let mut init_value = 0.;
         let mut init_value_str = "".to_string();
+        let animating = cutscene.animating;
         let arm = cutscene.arm_mut(actor_id).unwrap();
+
+        macro_rules! set {
+            ($field:expr, $field_type:ident) => {{
+                init_value = $field as f32;
+                if !animating {
+                    $field = value as $field_type;
+                }
+            }};
+        }
+
         match element {
-            AnimElement::PositionX => {
-                init_value = arm.pos.x;
-                arm.pos.x = value;
-            }
-            AnimElement::PositionY => {
-                init_value = arm.pos.y;
-                arm.pos.y = value;
-            }
-            AnimElement::PlayingAnim => {
-                init_value = arm.playing_anim as f32;
-                arm.playing_anim = value as i32;
-            }
+            AnimElement::PositionX => set!(arm.pos.x, f32),
+            AnimElement::PositionY => set!(arm.pos.y, f32),
+            AnimElement::PlayingAnim => set!(arm.playing_anim, i32),
             AnimElement::ArmFilename => {
                 arm.filename = value_str.clone();
                 cutscene.set_arm_idx(tabs);

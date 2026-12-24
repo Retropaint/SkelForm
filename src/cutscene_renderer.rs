@@ -44,12 +44,13 @@ pub fn render(
         let frame = cutscene.sel_anim_frame;
         type AE = AnimElement;
         if cutscene.sel_cam() {
-            events.edit_scene_cam(&AE::PositionX, cutscene.armatures[0].pos.x - vel.x, frame);
-            events.edit_scene_cam(&AE::PositionY, cutscene.armatures[0].pos.y - vel.y, frame);
+            let new_pos = cutscene.armatures[0].anim_pos - vel;
+            events.edit_scene_arm(0, &AE::PositionX, new_pos.x, &"", frame);
+            events.edit_scene_arm(0, &AE::PositionY, new_pos.y, &"", frame);
         } else if cutscene.sel_arm() != None {
             let arm = cutscene.sel_arm().unwrap();
-            events.edit_scene_arm(arm.id, &AE::PositionX, arm.pos.x - vel.x, &"", frame);
-            events.edit_scene_arm(arm.id, &AE::PositionY, arm.pos.y - vel.y, &"", frame);
+            events.edit_scene_arm(arm.id, &AE::PositionX, arm.anim_pos.x - vel.x, &"", frame);
+            events.edit_scene_arm(arm.id, &AE::PositionY, arm.anim_pos.y - vel.y, &"", frame);
         }
     }
 }
@@ -67,7 +68,9 @@ fn render_camera(
     macro_rules! vert {
         ($p1:expr, $p2:expr) => {
             let pos = cam.anim_pos;
-            add_line_vert(pos + $p1, pos + $p2, cs, &mut verts, &mut indices);
+            let p1 = pos + $p1 * cam.zoom;
+            let p2 = pos + $p2 * cam.zoom;
+            add_line_vert(p1, p2, cs, &mut verts, &mut indices);
         };
     }
     vert!(

@@ -3443,12 +3443,11 @@ impl Cutscene {
         if !self.animating || self.animation.keyframes.len() == 0 {
             // armature isn't being animated - reset to scene fields
             for arm in &mut self.armatures {
-                if arm.arm_idx == -1 {
-                    continue;
+                if arm.arm_idx != -1 {
+                    arm.animated_bones = tabs[arm.arm_idx as usize].armature.bones.clone();
                 }
                 arm.anim_pos = arm.pos;
                 arm.anim_playing_anim = arm.playing_anim;
-                arm.animated_bones = tabs[arm.arm_idx as usize].armature.bones.clone();
             }
             return;
         }
