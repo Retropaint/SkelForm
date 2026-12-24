@@ -312,7 +312,7 @@ pub fn draw(
             shared_ui,
             &tabs[shared_ui.sel_tab].camera
         ));
-    } else {
+    } else if !cutscene.stage {
         let camera = &tabs[shared_ui.sel_tab].camera;
         style_once!(cutscene_panel::draw(
             context, events, config, &cutscene, shared_ui, camera
@@ -331,97 +331,102 @@ pub fn draw(
         Bone::default()
     };
 
-    let min_default_size = 210.;
-    let max_size = 250.;
-    let bone_panel_id = "Bone";
-    let mut side_panel = egui::SidePanel::right(bone_panel_id)
-        .resizable(false)
-        .default_width(max_size);
-    if config.layout == UiLayout::Left {
-        side_panel = egui::SidePanel::left(bone_panel_id)
-            .resizable(true)
+    if !cutscene.stage {
+        let min_default_size = 210.;
+        let max_size = 250.;
+        let bone_panel_id = "Bone";
+        let mut side_panel = egui::SidePanel::right(bone_panel_id)
+            .resizable(false)
             .default_width(max_size);
-    }
-    let panel = side_panel.show(context, |ui| {
-        ui.set_width(min_default_size);
-
-        // if right-side panel is bone, determine if it should be enabled
-        let mut enable_bone_panel = true;
-        if shared_ui.last_selected == "bone" {
-            if let Some(_) = tabs[shared_ui.sel_tab]
-                .armature
-                .sel_bone(&tabs[shared_ui.sel_tab].selections)
-            {
-                enable_bone_panel = !edit_mode.setting_ik_target && !edit_mode.setting_bind_bone;
-            }
+        if config.layout == UiLayout::Left {
+            side_panel = egui::SidePanel::left(bone_panel_id)
+                .resizable(true)
+                .default_width(max_size);
         }
+        let panel = side_panel.show(context, |ui| {
+            ui.set_width(min_default_size);
 
-        ui.add_enabled_ui(enable_bone_panel, |ui| {
-            let gradient = config.colors.gradient.into();
-            ui.gradient(ui.ctx().content_rect(), Color32::TRANSPARENT, gradient);
-
-            let scroll_area = egui::ScrollArea::vertical()
-                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
-            scroll_area.show(ui, |ui| {
-                let last_selected = &shared_ui.last_selected;
-                if last_selected == "scenecam" {
-                    cutscene_camera_panel::draw(ui, shared_ui, cutscene, events);
-                } else if last_selected == "scenearm" && cutscene.sel_arm() != None {
-                    let sel_arm = cutscene.sel_arm().unwrap();
-                    cutscene_armature_panel::draw(ui, shared_ui, cutscene, sel_arm, events, tabs);
-                } else if last_selected == "bone" {
-                    let bone = &selected_bone;
-                    let sel = &tabs[shared_ui.sel_tab].selections;
-                    let arm = &tabs[shared_ui.sel_tab].armature;
-                    bone_panel::draw(bone, ui, sel, shared_ui, arm, config, events, edit_mode);
-                } else if last_selected == "keyframe" {
-                    let anim = if cutscene.open {
-                        &cutscene.animation
-                    } else {
-                        tabs[shared_ui.sel_tab].sel_anim().unwrap()
-                    };
-                    let sel = &tabs[shared_ui.sel_tab].selections;
-                    keyframe_panel::draw(ui, sel, anim, events, shared_ui, config);
-                } else if (last_selected == "style" || last_selected == "texture")
-                    && tabs[shared_ui.sel_tab]
-                        .armature
-                        .sel_style(&tabs[shared_ui.sel_tab].selections)
-                        != None
+            // if right-side panel is bone, determine if it should be enabled
+            let mut enable_bone_panel = true;
+            if shared_ui.last_selected == "bone" {
+                if let Some(_) = tabs[shared_ui.sel_tab]
+                    .armature
+                    .sel_bone(&tabs[shared_ui.sel_tab].selections)
                 {
-                    style_panel::draw(
-                        ui,
-                        shared_ui,
-                        &config,
-                        &tabs[shared_ui.sel_tab].selections,
-                        &tabs[shared_ui.sel_tab].armature,
-                        events,
-                        input,
-                        &tabs[shared_ui.sel_tab].camera,
-                    );
-                } else if tabs[shared_ui.sel_tab].armature.bones.len() > 1 {
-                    ui.heading("Armature Shortcuts");
-                    ui.add_space(10.);
-                    let next_bone = shared_ui.loc("settings_modal.keyboard.next_bone");
-                    let prev_bone = shared_ui.loc("settings_modal.keyboard.prev_bone");
-                    let bone_fold = shared_ui.loc("settings_modal.keyboard.toggle_bone_fold");
-                    keyboard_shortcut(ui, next_bone, config.keys.next_bone);
-                    keyboard_shortcut(ui, prev_bone, config.keys.prev_bone);
-                    keyboard_shortcut(ui, bone_fold, config.keys.toggle_bone_fold);
-                } else {
-                    ui.add_space(5.);
-                    empty_armature_starters(shared_ui, config, ui);
+                    enable_bone_panel =
+                        !edit_mode.setting_ik_target && !edit_mode.setting_bind_bone;
                 }
+            }
+
+            ui.add_enabled_ui(enable_bone_panel, |ui| {
+                let gradient = config.colors.gradient.into();
+                ui.gradient(ui.ctx().content_rect(), Color32::TRANSPARENT, gradient);
+
+                let scroll_area = egui::ScrollArea::vertical()
+                    .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+                scroll_area.show(ui, |ui| {
+                    let last_selected = &shared_ui.last_selected;
+                    if last_selected == "scenecam" {
+                        cutscene_camera_panel::draw(ui, shared_ui, cutscene, events);
+                    } else if last_selected == "scenearm" && cutscene.sel_arm() != None {
+                        let sel_arm = cutscene.sel_arm().unwrap();
+                        cutscene_armature_panel::draw(
+                            ui, shared_ui, cutscene, sel_arm, events, tabs,
+                        );
+                    } else if last_selected == "bone" {
+                        let bone = &selected_bone;
+                        let sel = &tabs[shared_ui.sel_tab].selections;
+                        let arm = &tabs[shared_ui.sel_tab].armature;
+                        bone_panel::draw(bone, ui, sel, shared_ui, arm, config, events, edit_mode);
+                    } else if last_selected == "keyframe" {
+                        let anim = if cutscene.open {
+                            &cutscene.animation
+                        } else {
+                            tabs[shared_ui.sel_tab].sel_anim().unwrap()
+                        };
+                        let sel = &tabs[shared_ui.sel_tab].selections;
+                        keyframe_panel::draw(ui, sel, anim, events, shared_ui, config);
+                    } else if (last_selected == "style" || last_selected == "texture")
+                        && tabs[shared_ui.sel_tab]
+                            .armature
+                            .sel_style(&tabs[shared_ui.sel_tab].selections)
+                            != None
+                    {
+                        style_panel::draw(
+                            ui,
+                            shared_ui,
+                            &config,
+                            &tabs[shared_ui.sel_tab].selections,
+                            &tabs[shared_ui.sel_tab].armature,
+                            events,
+                            input,
+                            &tabs[shared_ui.sel_tab].camera,
+                        );
+                    } else if tabs[shared_ui.sel_tab].armature.bones.len() > 1 {
+                        ui.heading("Armature Shortcuts");
+                        ui.add_space(10.);
+                        let next_bone = shared_ui.loc("settings_modal.keyboard.next_bone");
+                        let prev_bone = shared_ui.loc("settings_modal.keyboard.prev_bone");
+                        let bone_fold = shared_ui.loc("settings_modal.keyboard.toggle_bone_fold");
+                        keyboard_shortcut(ui, next_bone, config.keys.next_bone);
+                        keyboard_shortcut(ui, prev_bone, config.keys.prev_bone);
+                        keyboard_shortcut(ui, bone_fold, config.keys.toggle_bone_fold);
+                    } else {
+                        ui.add_space(5.);
+                        empty_armature_starters(shared_ui, config, ui);
+                    }
+                });
             });
+            shared_ui.bone_panel_rect = Some(ui.min_rect());
         });
-        shared_ui.bone_panel_rect = Some(ui.min_rect());
-    });
-    draw_resizable_panel(
-        bone_panel_id,
-        panel,
-        events,
-        context,
-        &tabs[shared_ui.sel_tab].camera,
-    );
+        draw_resizable_panel(
+            bone_panel_id,
+            panel,
+            events,
+            context,
+            &tabs[shared_ui.sel_tab].camera,
+        );
+    }
 
     // create bone(s) from texture(s) if dropped on renderer
     if shared_ui.dragging_element == "texture" && !tabs[shared_ui.sel_tab].camera.on_ui {
@@ -1388,6 +1393,9 @@ fn top_panel(
     copy_buffer: &CopyBuffer,
     cutscene: &Cutscene,
 ) {
+    if cutscene.stage {
+        return;
+    }
     let panel = egui::TopBottomPanel::top("top_bar").frame(egui::Frame {
         fill: config.colors.main.into(),
         stroke: Stroke::new(0., config.colors.main),
