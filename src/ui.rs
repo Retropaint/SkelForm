@@ -78,7 +78,7 @@ pub fn draw(
                     return;
                 }
                 let cb = &copy_buffer;
-                context_menu_content(config, shared_ui, events, ui, &cb, tabs, input);
+                context_menu_content(config, shared_ui, events, ui, &cb, tabs, input, cutscene);
             });
 
             // close if clicked out of it
@@ -1158,6 +1158,7 @@ fn context_menu_content(
     copy_buffer: &CopyBuffer,
     tabs: &Vec<ArmatureTab>,
     input: &InputStates,
+    cutscene: &Cutscene,
 ) {
     let raw_split = shared_ui.context_id_parsed();
     let split: Vec<String> = raw_split.iter().map(|s| s.to_string()).collect();
@@ -1241,10 +1242,12 @@ fn context_menu_content(
     } else if element_id == "kfline" {
         // copy option, if there are any keyframes in this frame
         let frame: i32 = split[1].parse().unwrap();
-        let anim = tabs[shared_ui.sel_tab]
-            .armature
-            .sel_anim(&tabs[shared_ui.sel_tab].selections)
-            .unwrap();
+        let tab = &tabs[shared_ui.sel_tab];
+        let anim = if cutscene.open {
+            &cutscene.animation
+        } else {
+            &tab.armature.sel_anim(&tab.selections).unwrap()
+        };
         let has_kf = anim.keyframes.iter().find(|kf| kf.frame == frame) != None;
 
         // paste option, if there are keyframes in copy buffer
@@ -2528,7 +2531,7 @@ fn animate_bar(
             });
 
             ui.horizontal(|ui| {
-                ui.label("Black Bars:");
+                ui.label("Boundaries:");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let mut checked = cutscene.black_bars;
                     if ui.checkbox(&mut checked, "").clicked() {

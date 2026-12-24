@@ -1899,9 +1899,8 @@ pub fn draw_point(
     color: Color,
     camera_pos: Vec2,
     rotation: f32,
-    size: f32,
+    point_size: f32,
 ) -> (Vec<Vertex>, Vec<u32>) {
-    let point_size = size;
     macro_rules! vert {
         ($pos:expr, $uv:expr) => {
             vert(Some($pos), Some(color), Some($uv))

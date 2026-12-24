@@ -1045,6 +1045,7 @@ impl BackendRenderer {
             if shared.cutscene.stage {
                 let window = shared.tabs[0].camera.window;
                 cutscene_renderer::render_stage(
+                    &mut shared.renderer,
                     &shared.cutscene,
                     &shared.config,
                     &self.gpu.queue,

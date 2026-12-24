@@ -1,6 +1,9 @@
 use wgpu::{Queue, RenderPass};
 
-use crate::{renderer::world_vert, *};
+use crate::{
+    renderer::{add_offseted_indices, world_vert},
+    *,
+};
 
 pub fn render(
     renderer: &mut Renderer,
@@ -70,7 +73,7 @@ fn render_camera(
             let pos = cam.anim_pos;
             let p1 = pos + $p1 / cam.anim_zoom;
             let p2 = pos + $p2 / cam.anim_zoom;
-            add_line_vert(p1, p2, cs, &mut verts, &mut indices);
+            add_line_vert(p1, p2, &cs.editor_camera, &mut verts, &mut indices);
         };
     }
     vert!(
@@ -99,21 +102,22 @@ fn render_camera(
 pub fn add_line_vert(
     p1: Vec2,
     p2: Vec2,
-    cutscene: &Cutscene,
+    camera: &Camera,
     line_verts: &mut Vec<Vertex>,
     line_indices: &mut Vec<u32>,
 ) {
     let v1 = renderer::vert(Some(p1), None, None);
     let v2 = renderer::vert(Some(p2), None, None);
-    let aspect_ratio = cutscene.editor_camera.aspect_ratio();
-    let wv1 = world_vert(v1, &cutscene.editor_camera, aspect_ratio, Vec2::default());
-    let wv2 = world_vert(v2, &cutscene.editor_camera, aspect_ratio, Vec2::default());
+    let aspect_ratio = camera.aspect_ratio();
+    let wv1 = world_vert(v1, &camera, aspect_ratio, Vec2::default());
+    let wv2 = world_vert(v2, &camera, aspect_ratio, Vec2::default());
     let (mut verts, mut indices) = renderer::draw_line(wv1.pos, wv2.pos);
     line_verts.append(&mut verts);
     renderer::add_offseted_indices(&mut indices, line_indices);
 }
 
 pub fn render_stage(
+    renderer: &mut Renderer,
     cutscene: &Cutscene,
     config: &Config,
     queue: &Queue,
@@ -121,10 +125,10 @@ pub fn render_stage(
     tabs: &Vec<ArmatureTab>,
     window: Vec2,
 ) {
-    let res = cutscene.cam().scale;
+    let res = cutscene.cam().anim_scale;
     let camera = &Camera {
-        pos: cutscene.cam().pos,
-        zoom: res.y / cutscene.cam().zoom / 2.,
+        pos: cutscene.cam().anim_pos,
+        zoom: res.y / cutscene.cam().anim_zoom / 2.,
         on_ui: false,
         window: window / res.y,
     };
@@ -140,5 +144,38 @@ pub fn render_stage(
         let buffer = &scenearm.bone_buffer;
         let anim_bones = &scenearm.animated_bones;
         utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
+    }
+
+    if cutscene.stage && cutscene.black_bars {
+        let mut verts = vec![];
+        let mut indices = vec![];
+        let cam = &cutscene.cam();
+
+        // camera should be at origin, for black bars to stay still
+        let bb_cam = Camera {
+            pos: Vec2::new(0., 0.),
+            ..camera.clone()
+        };
+
+        macro_rules! vert {
+            ($p1:expr, $p2:expr) => {
+                let p1 = $p1 / cam.anim_zoom;
+                let p2 = $p2 / cam.anim_zoom;
+                add_line_vert(p1, p2, &bb_cam, &mut verts, &mut indices);
+            };
+        }
+        vert!(
+            Vec2::new(cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
+            Vec2::new(cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
+        );
+        vert!(
+            Vec2::new(-cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
+            Vec2::new(-cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
+        );
+
+        rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
+        renderer::setup_render_buffer(&renderer.ring_buffer, &verts, &indices, queue);
+        let buffer = &mut renderer.ring_buffer;
+        renderer::draw(buffer, rp, 0, indices.len());
     }
 }
