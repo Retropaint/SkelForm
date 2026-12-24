@@ -90,7 +90,12 @@ pub fn iterate_events(
         _ => {}
     }
 
-    if event == Events::EditSceneArm {
+    if event == Events::EditCutsceneClearColor {
+        let clear = &events.values;
+        cutscene.clear_color = Color::new(clear[0] as u8, clear[1] as u8, clear[2] as u8, 255);
+        events.events.remove(0);
+        events.values.drain(0..=2);
+    } else if event == Events::EditSceneArm {
         // edit requested field
         let actor_id = events.values[0] as i32;
         let value = events.values[2];

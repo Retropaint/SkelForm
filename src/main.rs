@@ -156,6 +156,7 @@ fn init_shared(shared: &mut Shared) {
     shared.cutscene.editor_camera.zoom = 2000.;
     shared.cutscene.sel_arm_idx = -1;
     //shared.cutscene.camera.size = Vec2::new(1920., 1080.);
+    shared.cutscene.clear_color = Color::new(100, 100, 100, 100);
     shared.cutscene.armatures = vec![CutsceneArmature {
         id: 0,
         name: "Camera".to_string(),

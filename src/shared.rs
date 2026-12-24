@@ -2702,6 +2702,7 @@ pub enum Events {
     ImportCutscene,
     EditSceneCam,
     ToggleCutsceneStage,
+    EditCutsceneClearColor,
 }
 
 enum_string!(Events);
@@ -3176,6 +3177,13 @@ impl EventState {
         self.values.push(value as f32);
         self.values.push(anim_frame as f32);
     }
+
+    pub fn edit_cutscene_clear_color(&mut self, clear: Color) {
+        self.events.push(Events::EditCutsceneClearColor);
+        self.values.push(clear.r as f32);
+        self.values.push(clear.g as f32);
+        self.values.push(clear.b as f32);
+    }
 }
 
 #[derive(Default, Clone, PartialEq)]
@@ -3418,6 +3426,7 @@ pub struct CutsceneCamera {
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
     pub animation: Animation,
+    pub clear_color: Color,
 
     #[serde(skip)]
     pub undo_states: UndoStates,

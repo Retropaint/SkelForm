@@ -738,11 +738,17 @@ impl BackendRenderer {
             return;
         }
 
+        let clear_color = if shared.cutscene.stage {
+            shared.cutscene.clear_color
+        } else {
+            shared.config.colors.background
+        };
+
         let clear = wgpu::Operations {
             load: wgpu::LoadOp::Clear(wgpu::Color {
-                r: shared.config.colors.background.r as f64 / 255.,
-                g: shared.config.colors.background.g as f64 / 255.,
-                b: shared.config.colors.background.b as f64 / 255.,
+                r: clear_color.r as f64 / 255.,
+                g: clear_color.g as f64 / 255.,
+                b: clear_color.b as f64 / 255.,
                 a: 1.0,
             }),
             store: wgpu::StoreOp::Store,

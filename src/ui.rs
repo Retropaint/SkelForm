@@ -2513,6 +2513,22 @@ fn animate_bar(
                     if ui.skf_button("Stage").clicked() {
                         events.toggle_cutscene_stage(!cutscene.stage);
                     }
+
+                    // custmizable clear color
+                    if cutscene.stage {
+                        let og_col: [u8; 3] = [
+                            cutscene.clear_color.r,
+                            cutscene.clear_color.g,
+                            cutscene.clear_color.b,
+                        ];
+                        let mut col = og_col.clone();
+                        let tooltip = shared_ui.loc("bone_panel.group_color_desc");
+                        ui.color_edit_button_srgb(&mut col).on_hover_text(tooltip);
+                        if col != og_col {
+                            events
+                                .edit_cutscene_clear_color(Color::new(col[0], col[1], col[2], 255));
+                        }
+                    }
                 })
             });
         }
