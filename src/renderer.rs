@@ -799,7 +799,7 @@ fn tri_point(p: &Vec2, a: &Vec2, b: &Vec2, c: &Vec2) -> (f32, f32, f32, f32) {
 
 pub fn get_sprite_boundary(armature: &Armature, camera: &Camera) -> (Vec2, Vec2) {
     let mut temp_arm = Armature::default();
-    temp_arm.bones = armature.bones.clone();
+    temp_arm.bones = armature.try_anim_bones().clone();
     construction(&mut temp_arm.bones);
     temp_arm.bones.sort_by(|a, b| a.zindex.cmp(&b.zindex));
 
@@ -935,7 +935,6 @@ pub fn construction(bones: &mut Vec<Bone>) {
 }
 
 // Runtime Construct(), with physics included.
-// `og_bones` is mutable to allow for physics to persist.
 pub fn runtime_construction(bones: &mut Vec<Bone>, arm_bones: &mut Vec<Bone>) {
     inheritance(bones, &std::collections::HashMap::new(), &vec![]);
 

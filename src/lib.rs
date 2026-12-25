@@ -965,7 +965,7 @@ impl BackendRenderer {
         } else if recording {
             // recording animations for images/videos
             shared.events.open_modal("exporting", true);
-            let tab = &shared.tabs[shared.ui.sel_tab];
+            let tab = &mut shared.tabs[shared.ui.sel_tab];
             utils::render_spritesheets(tab, &mut shared.ui, self, &shared.renderer);
             *shared.ui.saving.lock().unwrap() = Saving::None;
             shared.ui.spritesheet_elapsed = Some(Instant::now());
@@ -984,23 +984,7 @@ impl BackendRenderer {
             ..Default::default()
         };
 
-        // initialize non-mesh bone verts and indices
-        for b in 0..shared.sel_tab().armature.bones.len() {
-            let armature = &shared.sel_tab().armature;
-            let tex = armature.anim_tex_of(shared.sel_tab().armature.bones[b].id);
-            if tex != None && !shared.sel_tab().armature.bones[b].verts_edited {
-                let size = tex.unwrap().size;
-
-                let bone = &mut shared.sel_tab_mut().armature.bones[b];
-                (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
-                let bone = &mut shared.sel_tab_mut().armature.try_anim_bones_mut()[b];
-                (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
-                let bone = &mut shared.renderer.temp_arm.bones[b];
-                (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
-
-                bone.set_editing_vertices(false);
-            }
-        }
+        shared.sel_tab_mut().armature.init_bone_verts();
 
         // disable physics if current edited bone has physics properties.
         // this prevents the bone from being uncontrollable.
@@ -1219,8 +1203,6 @@ impl BackendRenderer {
         }
     }
 
-    
-
     fn skf_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) {
         if cfg!(target_arch = "wasm32") {
             let mut buf: Vec<u8> = Vec::new();
@@ -1337,7 +1319,7 @@ impl BackendRenderer {
         Ok(())
     }
 
-fn init_buffers_and_bindgroups(
+    fn init_buffers_and_bindgroups(
         &self,
         renderer: &mut Renderer,
         tabs: &mut Vec<ArmatureTab>,
@@ -1395,7 +1377,7 @@ fn init_buffers_and_bindgroups(
                 &Some(self),
             ));
         }
-    }    
+    }
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn save(&self, shared: &mut Shared) {

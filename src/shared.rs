@@ -1962,6 +1962,46 @@ impl Armature {
             .unwrap()
             .to_string()
     }
+
+    pub fn init_bone_verts(&mut self) {
+        for b in 0..self.bones.len() {
+            let tex = self.anim_tex_of(self.bones[b].id);
+            if tex != None && !self.bones[b].verts_edited {
+                let size = tex.unwrap().size;
+                let bone = &mut self.bones[b];
+                (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
+                let bone = &mut self.try_anim_bones_mut()[b];
+                (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
+                bone.set_editing_vertices(false);
+            }
+        }
+    }
+
+    pub fn get_anim_sprite_boundary(
+        &mut self,
+        cycles: i32,
+        anim_idx: usize,
+        camera: &Camera,
+    ) -> (Vec2, Vec2) {
+        let mut left_top = Vec2::new(f32::MAX, -f32::MAX);
+        let mut right_bot = Vec2::new(-f32::MAX, f32::MAX);
+
+        let anim = &self.animations[anim_idx];
+        let last_frame = if let Some(kf) = anim.keyframes.last() {
+            kf.frame + 1
+        } else {
+            1
+        };
+        let all_frames = last_frame * cycles;
+        for f in 0..all_frames {
+            self.animate_bones(anim_idx, f % last_frame, true);
+            let (lt, br) = renderer::get_sprite_boundary(&self, camera);
+            left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
+            right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
+        }
+
+        (left_top, right_bot)
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Default)]

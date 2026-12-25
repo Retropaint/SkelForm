@@ -196,32 +196,21 @@ pub fn save_web(armature: &Armature, camera: &Camera, edit_mode: &EditMode, save
 
 // process spritesheet buffers, to be used later
 pub fn render_spritesheets(
-    tab: &ArmatureTab,
+    tab: &mut ArmatureTab,
     shared_ui: &mut shared::Ui,
     backend: &BackendRenderer,
     renderer: &Renderer,
 ) {
     shared_ui.rendered_spritesheets = vec![];
+    let cycles = shared_ui.anim_cycles;
+    let cam = &tab.camera;
 
     // get the biggest animation's boundaries, if global_bounds is true
-    let mut left_top = Vec2::new(f32::MAX, -f32::MAX);
-    let mut right_bot = Vec2::new(-f32::MAX, f32::MAX);
+    let mut lt = Vec2::new(f32::MAX, -f32::MAX);
+    let mut rb = Vec2::new(-f32::MAX, f32::MAX);
     if shared_ui.export_global_bounds {
         for a in 0..tab.armature.animations.len() {
-            let anim = &tab.armature.animations[a];
-            let last_frame = if let Some(kf) = anim.keyframes.last() {
-                kf.frame + 1
-            } else {
-                1
-            };
-            let all_frames = last_frame * shared_ui.anim_cycles;
-            let mut new_arm = tab.armature.clone();
-            for f in 0..all_frames {
-                new_arm.bones = new_arm.get_animated_bones(a, f % last_frame);
-                let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera);
-                left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
-                right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
-            }
+            (lt, rb) = tab.armature.get_anim_sprite_boundary(cycles, a, cam);
         }
     }
 
@@ -230,72 +219,44 @@ pub fn render_spritesheets(
         if !shared_ui.exporting_anims[a] {
             continue;
         }
-        shared_ui.rendered_spritesheets.push(vec![]);
-        let anim = &tab.armature.animations[a];
-        let last_frame = if let Some(kf) = anim.keyframes.last() {
-            kf.frame + 1
-        } else {
-            1
-        };
-        let all_frames = last_frame * shared_ui.anim_cycles;
-        let mut new_arm = tab.armature.clone();
 
         // get maximum boundary of this animation alone, if global_bounds is false
         if !shared_ui.export_global_bounds {
-            left_top = Vec2::new(f32::MAX, -f32::MAX);
-            right_bot = Vec2::new(-f32::MAX, f32::MAX);
-            for f in 0..all_frames {
-                new_arm.bones = new_arm.get_animated_bones(a, f % last_frame);
-                let (lt, br) = renderer::get_sprite_boundary(&new_arm, &tab.camera);
-                left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
-                right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
-            }
+            (lt, rb) = tab.armature.get_anim_sprite_boundary(cycles, a, cam);
         }
 
         // adjust camera to the biggest boundary
         let mut cam = tab.camera.clone();
-        cam.pos = (left_top + right_bot) / 2.;
-        println!("{} {}", left_top, right_bot);
+        cam.pos = (lt + rb) / 2.;
         // cam will zoom out until it gets the farthest boundary
-        cam.zoom = (right_bot.x - cam.pos.x)
-            .abs()
-            .max(cam.pos.y - right_bot.y)
-            .abs()
-            .max(left_top.y - cam.pos.y)
-            .abs()
-            .max(cam.pos.x - left_top.x)
-            .abs();
+        let zoom1 = (rb.x - cam.pos.x).abs().max(cam.pos.y - rb.y).abs();
+        let zoom2 = (lt.y - cam.pos.y).abs().max(cam.pos.x - lt.x).abs();
+        cam.zoom = zoom1.max(zoom2);
+
+        let kf = tab.armature.animations[a].keyframes.last();
+        let last_frame = if kf != None { kf.unwrap().frame + 1 } else { 1 };
+        let all_frames = last_frame * shared_ui.anim_cycles;
 
         // take screenshots of each frame
+        shared_ui.rendered_spritesheets.push(vec![]);
         for f in 0..all_frames {
             // skip this frame if export_only_keyframes is enabled, and this frame is empty
             if shared_ui.export_only_keyframes {
-                if anim.keyframes.iter().find(|kf| kf.frame == f) == None {
+                let kfs = &tab.armature.animations[a].keyframes;
+                if kfs.iter().find(|kf| kf.frame == f) == None {
                     continue;
                 }
             }
 
-            new_arm.bones = new_arm.get_animated_bones(a, f % last_frame);
-            new_arm.animated_bones = Some(new_arm.bones.clone());
-
-            // initialize non-mesh bone verts and indices
-            for b in 0..new_arm.bones.len() {
-                let tex = new_arm.anim_tex_of(new_arm.bones[b].id);
-                if tex != None && !new_arm.bones[b].verts_edited {
-                    let size = tex.unwrap().size;
-                    let bone = &mut new_arm.bones[b];
-                    (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
-                    let bone = &mut new_arm.animated_bones.as_mut().unwrap()[b];
-                    (bone.vertices, bone.indices) = renderer::create_tex_rect(&size);
-                    bone.set_editing_vertices(false);
-                }
-            }
+            tab.armature.animate_bones(a, f % last_frame, true);
+            tab.armature.init_bone_verts();
 
             let frames = &mut shared_ui.rendered_spritesheets[spritesheet_idx];
             let clear = &shared_ui.video_clear_bg;
             let mapped = &mut shared_ui.mapped_frames;
             let size = shared_ui.sprite_size;
-            backend.take_screenshot(size, &mut new_arm, &cam, clear, frames, mapped, renderer);
+            let arm = &mut tab.armature;
+            backend.take_screenshot(size, arm, &cam, clear, frames, mapped, renderer);
         }
 
         spritesheet_idx += 1;
