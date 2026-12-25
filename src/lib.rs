@@ -965,7 +965,11 @@ impl BackendRenderer {
         } else if recording {
             // recording animations for images/videos
             shared.events.open_modal("exporting", true);
-            utils::render_spritesheets(shared, self);
+            if shared.cutscene.open {
+                utils::render_spritesheets(shared, self);
+            } else {
+                utils::render_cutscene_spritesheets(shared, self);
+            }
             *shared.ui.saving.lock().unwrap() = Saving::None;
             shared.ui.spritesheet_elapsed = Some(Instant::now());
             shared.ui.export_modal = false;
@@ -1187,13 +1191,16 @@ impl BackendRenderer {
         }
 
         if *elapsed != None && elapsed.unwrap().elapsed().as_millis() > duration_in_millis {
-            let sel_tab = shared.ui.sel_tab;
-            if shared.ui.exporting_video_type != ExportVideoType::None {
-                let armature = &shared.tabs[sel_tab].armature;
-                self.skf_pack_videos(armature, &mut shared.ui, &mut shared.events)
-                    .unwrap();
+            if shared.cutscene.open {
             } else {
-                self.skf_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
+                let sel_tab = shared.ui.sel_tab;
+                if shared.ui.exporting_video_type != ExportVideoType::None {
+                    let armature = &shared.tabs[sel_tab].armature;
+                    self.skf_pack_videos(armature, &mut shared.ui, &mut shared.events)
+                        .unwrap();
+                } else {
+                    self.skf_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
+                }
             }
 
             shared.ui.spritesheet_elapsed = None;
@@ -1232,7 +1239,7 @@ impl BackendRenderer {
         options: &FullFileOptions,
     ) {
         if shared_ui.image_sequences {
-            let bufs = utils::encode_sequence(armature, shared_ui, self);
+            let bufs = utils::encode_sequence(&armature.animations, shared_ui, self);
 
             let mut buf_idx = 0;
             for a in 0..shared_ui.exporting_anims.len() {
@@ -1284,7 +1291,7 @@ impl BackendRenderer {
             utils::bin_path().join(ext).to_str().unwrap().to_string()
         };
 
-        let bufs = utils::encode_sequence(armature, shared_ui, self);
+        let bufs = utils::encode_sequence(&armature.animations, shared_ui, self);
         let mut buf_idx = 0;
         let size = shared_ui.sprite_size;
         for a in 0..armature.animations.len() {
@@ -1313,6 +1320,58 @@ impl BackendRenderer {
             }
 
             buf_idx += 1;
+        }
+
+        Ok(())
+    }
+
+    fn skf_pack_cutscene_video(
+        &self,
+        cutscene: &Cutscene,
+        shared_ui: &mut Ui,
+        events: &mut EventState,
+    ) -> Result<()> {
+        let path;
+        if cfg!(target_arch = "wasm32") {
+            path = PathBuf::new()
+        } else {
+            path = shared_ui.file_paths.lock().unwrap()[0].clone();
+            if std::fs::exists(&path)? {
+                std::fs::remove_dir_all(&path)?;
+            }
+            std::fs::create_dir(&path)?;
+        }
+
+        let ffmpeg_bin = if shared_ui.use_system_ffmpeg {
+            "ffmpeg".to_string()
+        } else {
+            let is_windows = cfg!(target_os = "windows");
+            let ext = if is_windows { "ffmpeg.exe" } else { "ffmpeg" };
+            utils::bin_path().join(ext).to_str().unwrap().to_string()
+        };
+
+        let bufs = utils::encode_sequence(&vec![cutscene.animation.clone()], shared_ui, self);
+        let size = shared_ui.sprite_size;
+
+        let mut base = path.clone();
+        base = base.join(cutscene.animation.name.clone());
+        let mut _path_str = &base.to_str().unwrap().to_string();
+        let fps = cutscene.animation.fps;
+        #[cfg(target_arch = "wasm32")]
+        {
+            _path_str = &cutscene.animation.name;
+        }
+
+        // encode and export videos via ffmpeg
+        let custom_error = if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
+            Self::encode_video(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin)
+        } else {
+            Self::encode_gif(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin)
+        };
+
+        // show ffmpeg error, if there's any
+        if custom_error != "" {
+            events.open_modal_raw(&custom_error, false);
         }
 
         Ok(())
@@ -1604,6 +1663,132 @@ impl BackendRenderer {
             // render armature with for screenshot purposes
             let queue = &self.gpu.queue;
             renderer::render_screenshot(&mut capture_pass, armature, &camera, renderer, queue);
+        }
+
+        // pad screenshot width to a multiple of 256
+        let bytes_per_pixel = 4;
+        let unpadded_bytes_per_row = width * bytes_per_pixel;
+        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u32;
+        let padded_bytes_per_row = ((unpadded_bytes_per_row + align - 1) / align) * align;
+
+        let buffer_size = (padded_bytes_per_row * height * 4) as u64;
+        let output_buffer = self.gpu.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Readback Buffer"),
+            size: buffer_size,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+
+        encoder.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &capture_texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &output_buffer,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_bytes_per_row),
+                    rows_per_image: None,
+                },
+            },
+            wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+        );
+
+        rendered_frames.push(RenderedFrame {
+            buffer: output_buffer.clone(),
+            width,
+            height,
+        });
+
+        let arc_mapped_frames = Arc::clone(mapped_frames);
+        self.gpu.queue.submit(std::iter::once(encoder.finish()));
+        let buffer_slice = output_buffer.slice(..);
+        buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
+            if let Ok(()) = result {
+                *arc_mapped_frames.lock().unwrap() += 1;
+            } else {
+                println!("Failed to map buffer for read.");
+            }
+        });
+    }
+
+    pub fn take_cutscene_screenshot(
+        &self,
+        screenshot_res: Vec2,
+        clear_color: &Color,
+        rendered_frames: &mut Vec<RenderedFrame>,
+        mapped_frames: &mut Arc<Mutex<usize>>,
+        renderer: &Renderer,
+        cutscene: &mut Cutscene,
+        config: &Config,
+        tabs: &mut Vec<ArmatureTab>,
+    ) {
+        let width = screenshot_res.x as u32;
+        let height = screenshot_res.y as u32;
+
+        let format;
+        match self.gpu.surface_format {
+            wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb => {
+                format = wgpu::TextureFormat::Bgra8Unorm;
+            }
+            _ => format = self.gpu.surface_format,
+        }
+        let capture_texture = self.gpu.device.create_texture(&wgpu::TextureDescriptor {
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            label: Some("Capture Texture"),
+            view_formats: &[],
+        });
+
+        let capture_view = capture_texture.create_view(&wgpu::TextureViewDescriptor::default());
+
+        let device = &self.gpu.device;
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+
+        {
+            let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Capture Pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &capture_view,
+                    resolve_target: None,
+                    depth_slice: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color {
+                            r: clear_color.r as f64 / 255.,
+                            g: clear_color.g as f64 / 255.,
+                            b: clear_color.b as f64 / 255.,
+                            a: 0.0,
+                        }),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+            });
+
+            render_pass.set_pipeline(&self.scene.pipeline);
+
+            // render armature with for screenshot purposes
+            let rp = &mut render_pass;
+            let queue = &self.gpu.queue;
+            let window = tabs[0].camera.window;
+            cutscene_renderer::render_stage(&renderer, cutscene, config, queue, rp, tabs, window);
         }
 
         // pad screenshot width to a multiple of 256

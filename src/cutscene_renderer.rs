@@ -117,7 +117,7 @@ pub fn add_line_vert(
 }
 
 pub fn render_stage(
-    renderer: &mut Renderer,
+    renderer: &Renderer,
     cutscene: &Cutscene,
     config: &Config,
     queue: &Queue,
@@ -175,7 +175,7 @@ pub fn render_stage(
 
         rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
         renderer::setup_render_buffer(&renderer.ring_buffer, &verts, &indices, queue);
-        let buffer = &mut renderer.ring_buffer;
+        let buffer = &renderer.ring_buffer;
         renderer::draw(buffer, rp, 0, indices.len());
     }
 }

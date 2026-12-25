@@ -259,6 +259,29 @@ pub fn render_spritesheets(shared: &mut crate::Shared, backend: &BackendRenderer
     }
 }
 
+pub fn render_cutscene_spritesheets(shared: &mut crate::Shared, backend: &BackendRenderer) {
+    let kf = shared.cutscene.animation.keyframes.last();
+    let last_frame = if kf != None { kf.unwrap().frame + 1 } else { 1 };
+    let all_frames = last_frame * shared.ui.anim_cycles;
+
+    shared.ui.rendered_spritesheets = vec![vec![]];
+    for f in 0..all_frames {
+        shared.cutscene.sel_anim_frame = f;
+        shared.cutscene.animate(&shared.tabs);
+        let color = shared.cutscene.clear_color.clone();
+        backend.take_cutscene_screenshot(
+            shared.ui.sprite_size,
+            &color,
+            &mut shared.ui.rendered_spritesheets[0],
+            &mut shared.ui.mapped_frames,
+            &shared.renderer,
+            &mut shared.cutscene,
+            &shared.config,
+            &mut shared.tabs,
+        );
+    }
+}
+
 // take the buffered spritesheets and encode them to be saveable as images
 pub fn encode_spritesheets(
     armature: &Armature,
@@ -332,14 +355,14 @@ pub fn encode_spritesheets(
 }
 
 pub fn encode_sequence(
-    armature: &Armature,
+    animations: &Vec<Animation>,
     shared_ui: &mut shared::Ui,
     backend: &BackendRenderer,
 ) -> Vec<Vec<Vec<u8>>> {
     let mut bufs = vec![];
 
     let mut idx = 0;
-    for a in 0..armature.animations.len() {
+    for a in 0..animations.len() {
         if !shared_ui.exporting_anims[a] {
             continue;
         }
