@@ -1141,7 +1141,7 @@ pub fn simple_event(
             }
         }
         Events::PasteKeyframesOnFrame => {
-            paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], value as i32)
+            paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], cutscene, value as i32)
         }
         Events::DeleteKeyframesByFrame => {
             let anim = tabs[ui.sel_tab].sel_anim_mut().unwrap();
@@ -1459,7 +1459,7 @@ pub fn simple_event(
                 let anim = tabs[ui.sel_tab].selections.anim;
                 tabs[ui.sel_tab].new_undo_anim(anim as usize);
                 let frame = tabs[ui.sel_tab].selections.anim_frame;
-                paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], frame);
+                paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], cutscene, frame);
             }
             "bone" => {
                 tabs[ui.sel_tab].new_undo_bones();
@@ -2625,7 +2625,12 @@ fn copy_selected_keyframes(copy_buffer: &mut CopyBuffer, ui: &mut crate::Ui) {
     copy_buffer.keyframes = ui.selected_keyframes.clone();
 }
 
-fn paste_keyframes_on_frame(copy_buffer: &mut CopyBuffer, tab: &mut ArmatureTab, frame: i32) {
+fn paste_keyframes_on_frame(
+    copy_buffer: &mut CopyBuffer,
+    tab: &mut ArmatureTab,
+    cutscene: &mut Cutscene,
+    frame: i32,
+) {
     if frame < 0 || frame == i32::MAX || copy_buffer.keyframes.len() == 0 {
         return;
     }
@@ -2634,7 +2639,11 @@ fn paste_keyframes_on_frame(copy_buffer: &mut CopyBuffer, tab: &mut ArmatureTab,
     let base_frame = copy_buffer.keyframes[0].frame;
 
     let mut buffer_frames = copy_buffer.keyframes.clone();
-    let anim = &mut tab.armature.sel_anim_mut(&tab.selections).unwrap();
+    let anim = if cutscene.open {
+        &mut cutscene.animation
+    } else {
+        &mut tab.armature.sel_anim_mut(&tab.selections).unwrap()
+    };
 
     // set copy buffer to new frames, for the retain() later
     for kf in &mut buffer_frames {
@@ -2660,10 +2669,12 @@ fn paste_keyframes_on_frame(copy_buffer: &mut CopyBuffer, tab: &mut ArmatureTab,
         })
     }
 
-    tab.armature
-        .sel_anim_mut(&tab.selections)
-        .unwrap()
-        .sort_keyframes();
+    if cutscene.open {
+        cutscene.animation.sort_keyframes();
+    } else {
+        let arm = &mut tab.armature;
+        arm.sel_anim_mut(&tab.selections).unwrap().sort_keyframes();
+    }
 }
 
 // remove invalid/duplicate keyframes
