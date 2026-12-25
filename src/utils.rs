@@ -195,20 +195,16 @@ pub fn save_web(armature: &Armature, camera: &Camera, edit_mode: &EditMode, save
 }
 
 // process spritesheet buffers, to be used later
-pub fn render_spritesheets(
-    tab: &mut ArmatureTab,
-    shared_ui: &mut shared::Ui,
-    backend: &BackendRenderer,
-    renderer: &Renderer,
-) {
-    shared_ui.rendered_spritesheets = vec![];
-    let cycles = shared_ui.anim_cycles;
+pub fn render_spritesheets(shared: &mut crate::Shared, backend: &BackendRenderer) {
+    shared.ui.rendered_spritesheets = vec![];
+    let cycles = shared.ui.anim_cycles;
+    let tab = &mut shared.tabs[shared.ui.sel_tab];
     let cam = &tab.camera;
 
     // get the biggest animation's boundaries, if global_bounds is true
     let mut lt = Vec2::new(f32::MAX, -f32::MAX);
     let mut rb = Vec2::new(-f32::MAX, f32::MAX);
-    if shared_ui.export_global_bounds {
+    if shared.ui.export_global_bounds {
         for a in 0..tab.armature.animations.len() {
             (lt, rb) = tab.armature.get_anim_sprite_boundary(cycles, a, cam);
         }
@@ -216,12 +212,12 @@ pub fn render_spritesheets(
 
     let mut spritesheet_idx = 0;
     for a in 0..tab.armature.animations.len() {
-        if !shared_ui.exporting_anims[a] {
+        if !shared.ui.exporting_anims[a] {
             continue;
         }
 
         // get maximum boundary of this animation alone, if global_bounds is false
-        if !shared_ui.export_global_bounds {
+        if !shared.ui.export_global_bounds {
             (lt, rb) = tab.armature.get_anim_sprite_boundary(cycles, a, cam);
         }
 
@@ -235,13 +231,13 @@ pub fn render_spritesheets(
 
         let kf = tab.armature.animations[a].keyframes.last();
         let last_frame = if kf != None { kf.unwrap().frame + 1 } else { 1 };
-        let all_frames = last_frame * shared_ui.anim_cycles;
+        let all_frames = last_frame * shared.ui.anim_cycles;
 
         // take screenshots of each frame
-        shared_ui.rendered_spritesheets.push(vec![]);
+        shared.ui.rendered_spritesheets.push(vec![]);
         for f in 0..all_frames {
             // skip this frame if export_only_keyframes is enabled, and this frame is empty
-            if shared_ui.export_only_keyframes {
+            if shared.ui.export_only_keyframes {
                 let kfs = &tab.armature.animations[a].keyframes;
                 if kfs.iter().find(|kf| kf.frame == f) == None {
                     continue;
@@ -251,12 +247,12 @@ pub fn render_spritesheets(
             tab.armature.animate_bones(a, f % last_frame, true);
             tab.armature.init_bone_verts();
 
-            let frames = &mut shared_ui.rendered_spritesheets[spritesheet_idx];
-            let clear = &shared_ui.video_clear_bg;
-            let mapped = &mut shared_ui.mapped_frames;
-            let size = shared_ui.sprite_size;
+            let frames = &mut shared.ui.rendered_spritesheets[spritesheet_idx];
+            let clear = &shared.ui.video_clear_bg;
+            let mapped = &mut shared.ui.mapped_frames;
+            let size = shared.ui.sprite_size;
             let arm = &mut tab.armature;
-            backend.take_screenshot(size, arm, &cam, clear, frames, mapped, renderer);
+            backend.take_screenshot(size, arm, &cam, clear, frames, mapped, &shared.renderer);
         }
 
         spritesheet_idx += 1;

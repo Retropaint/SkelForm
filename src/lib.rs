@@ -965,8 +965,7 @@ impl BackendRenderer {
         } else if recording {
             // recording animations for images/videos
             shared.events.open_modal("exporting", true);
-            let tab = &mut shared.tabs[shared.ui.sel_tab];
-            utils::render_spritesheets(tab, &mut shared.ui, self, &shared.renderer);
+            utils::render_spritesheets(shared, self);
             *shared.ui.saving.lock().unwrap() = Saving::None;
             shared.ui.spritesheet_elapsed = Some(Instant::now());
             shared.ui.export_modal = false;
