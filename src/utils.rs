@@ -267,6 +267,7 @@ pub fn render_cutscene_spritesheets(shared: &mut crate::Shared, backend: &Backen
     shared.ui.rendered_spritesheets = vec![vec![]];
     for f in 0..all_frames {
         shared.cutscene.sel_anim_frame = f;
+        shared.cutscene.animating = true;
         shared.cutscene.animate(&shared.tabs);
         let color = shared.cutscene.clear_color.clone();
         backend.take_cutscene_screenshot(

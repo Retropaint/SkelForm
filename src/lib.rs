@@ -966,9 +966,9 @@ impl BackendRenderer {
             // recording animations for images/videos
             shared.events.open_modal("exporting", true);
             if shared.cutscene.open {
-                utils::render_spritesheets(shared, self);
-            } else {
                 utils::render_cutscene_spritesheets(shared, self);
+            } else {
+                utils::render_spritesheets(shared, self);
             }
             *shared.ui.saving.lock().unwrap() = Saving::None;
             shared.ui.spritesheet_elapsed = Some(Instant::now());
@@ -1192,6 +1192,8 @@ impl BackendRenderer {
 
         if *elapsed != None && elapsed.unwrap().elapsed().as_millis() > duration_in_millis {
             if shared.cutscene.open {
+                self.skf_pack_cutscene_video(&shared.cutscene, &mut shared.ui, &mut shared.events)
+                    .unwrap();
             } else {
                 let sel_tab = shared.ui.sel_tab;
                 if shared.ui.exporting_video_type != ExportVideoType::None {
