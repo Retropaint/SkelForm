@@ -10,7 +10,8 @@
 
 use std::{
     fs::File,
-    io::{Seek, Write},
+    io::Error,
+    io::{ErrorKind, Result, Seek, Write},
     path::PathBuf,
     sync::Mutex,
 };
@@ -1205,16 +1206,11 @@ impl BackendRenderer {
         if *elapsed != None && elapsed.unwrap().elapsed().as_millis() > duration_in_millis {
             let sel_tab = shared.ui.sel_tab;
             if shared.ui.exporting_video_type != ExportVideoType::None {
-                self.skf_export_videos(
-                    &shared.tabs[sel_tab].armature,
-                    &mut shared.ui,
-                    &mut shared.events,
-                );
+                let armature = &shared.tabs[sel_tab].armature;
+                self.skf_pack_videos(armature, &mut shared.ui, &mut shared.events)
+                    .unwrap();
             } else {
-                #[cfg(not(target_arch = "wasm32"))]
-                self.skf_native_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
-                #[cfg(target_arch = "wasm32")]
-                self.skf_web_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
+                self.skf_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
             }
 
             shared.ui.spritesheet_elapsed = None;
@@ -1223,7 +1219,125 @@ impl BackendRenderer {
         }
     }
 
-    fn init_buffers_and_bindgroups(
+    
+
+    fn skf_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) {
+        if cfg!(target_arch = "wasm32") {
+            let mut buf: Vec<u8> = Vec::new();
+            let cursor = std::io::Cursor::new(&mut buf);
+            let mut zip = zip::ZipWriter::new(cursor);
+            let options = zip::write::FullFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            self.skf_pack_sprites(armature, shared_ui, &mut zip, &options);
+            let _bytes = zip.finish().unwrap().into_inner().to_vec();
+            #[cfg(target_arch = "wasm32")]
+            downloadZip(_bytes, Saving::Spritesheet.to_string());
+        } else {
+            let path = shared_ui.file_paths.lock().unwrap()[0].clone();
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+            let options = zip::write::FullFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            self.skf_pack_sprites(armature, shared_ui, &mut zip, &options);
+            _ = zip.finish();
+        }
+    }
+
+    // sprite-packing stuff that applies to both native and web
+    fn skf_pack_sprites<W: Write + Seek>(
+        &self,
+        armature: &Armature,
+        shared_ui: &mut Ui,
+        zip: &mut zip::ZipWriter<W>,
+        options: &FullFileOptions,
+    ) {
+        if shared_ui.image_sequences {
+            let bufs = utils::encode_sequence(armature, shared_ui, self);
+
+            let mut buf_idx = 0;
+            for a in 0..shared_ui.exporting_anims.len() {
+                if !shared_ui.exporting_anims[a] {
+                    continue;
+                }
+                zip.add_directory(armature.animations[a].name.clone(), options.clone())
+                    .unwrap();
+                for b in 0..bufs[buf_idx].len() {
+                    let png_name =
+                        armature.animations[a].name.to_string() + "/" + &b.to_string() + ".png";
+                    zip.start_file(png_name, options.clone()).unwrap();
+                    zip.write(&bufs[buf_idx][b]).unwrap();
+                }
+                buf_idx += 1;
+            }
+        } else {
+            let bufs = utils::encode_spritesheets(armature, shared_ui, self);
+            for b in 0..bufs.len() {
+                let png_name = b.to_string() + ".png";
+                zip.start_file(png_name, options.clone()).unwrap();
+                zip.write(&bufs[b]).unwrap();
+            }
+        }
+    }
+
+    fn skf_pack_videos(
+        &self,
+        armature: &Armature,
+        shared_ui: &mut Ui,
+        events: &mut EventState,
+    ) -> Result<()> {
+        let path;
+        if cfg!(target_arch = "wasm32") {
+            path = PathBuf::new()
+        } else {
+            path = shared_ui.file_paths.lock().unwrap()[0].clone();
+            if std::fs::exists(&path)? {
+                std::fs::remove_dir_all(&path)?;
+            }
+            std::fs::create_dir(&path)?;
+        }
+
+        let ffmpeg_bin = if shared_ui.use_system_ffmpeg {
+            "ffmpeg".to_string()
+        } else {
+            let is_windows = cfg!(target_os = "windows");
+            let ext = if is_windows { "ffmpeg.exe" } else { "ffmpeg" };
+            utils::bin_path().join(ext).to_str().unwrap().to_string()
+        };
+
+        let bufs = utils::encode_sequence(armature, shared_ui, self);
+        let mut buf_idx = 0;
+        let size = shared_ui.sprite_size;
+        for a in 0..armature.animations.len() {
+            let mut base = path.clone();
+            if !shared_ui.exporting_anims[a] {
+                continue;
+            }
+            base = base.join(armature.animations[a].name.clone());
+            let mut _path_str = &base.to_str().unwrap().to_string();
+            let fps = armature.animations[a].fps;
+            #[cfg(target_arch = "wasm32")]
+            {
+                _path_str = &armature.animations[a].name;
+            }
+
+            // encode and export videos via ffmpeg
+            let custom_error = if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
+                Self::encode_video(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin)
+            } else {
+                Self::encode_gif(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin)
+            };
+
+            // show ffmpeg error, if there's any
+            if custom_error != "" {
+                events.open_modal_raw(&custom_error, false);
+            }
+
+            buf_idx += 1;
+        }
+
+        Ok(())
+    }
+
+fn init_buffers_and_bindgroups(
         &self,
         renderer: &mut Renderer,
         tabs: &mut Vec<ArmatureTab>,
@@ -1281,151 +1395,7 @@ impl BackendRenderer {
                 &Some(self),
             ));
         }
-    }
-
-    fn skf_export_videos(&self, armature: &Armature, shared_ui: &mut Ui, events: &mut EventState) {
-        let path;
-        #[cfg(target_arch = "wasm32")]
-        {
-            path = PathBuf::new();
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            path = shared_ui.file_paths.lock().unwrap()[0].clone();
-
-            // attempt to remove the existing dir, if it exists
-            let can_proceed = if let Ok(exists) = std::fs::exists(&path) {
-                if exists {
-                    if let Err(e) = std::fs::remove_dir_all(&path) {
-                        eprintln!("{}", e);
-                        false
-                    } else {
-                        true
-                    }
-                } else {
-                    true
-                }
-            } else {
-                true
-            };
-            if !can_proceed {
-                return;
-            }
-            let _ = std::fs::create_dir(&path).unwrap();
-        }
-        self.skf_pack_videos(armature, shared_ui, &path, events);
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn skf_native_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) {
-        let path = shared_ui.file_paths.lock().unwrap()[0].clone();
-        let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
-        let options = zip::write::FullFileOptions::default()
-            .compression_method(zip::CompressionMethod::Stored);
-
-        self.skf_pack_sprites(armature, shared_ui, &mut zip, &options);
-
-        _ = zip.finish();
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    fn skf_web_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) {
-        let mut buf: Vec<u8> = Vec::new();
-        let cursor = std::io::Cursor::new(&mut buf);
-        let mut zip = zip::ZipWriter::new(cursor);
-        let options = zip::write::FullFileOptions::default()
-            .compression_method(zip::CompressionMethod::Stored);
-
-        self.skf_pack_sprites(armature, shared_ui, &mut zip, &options);
-
-        let bytes = zip.finish().unwrap().into_inner().to_vec();
-        downloadZip(bytes, Saving::Spritesheet.to_string());
-    }
-
-    // sprite-packing stuff that applies to both native and web
-    fn skf_pack_sprites<W: Write + Seek>(
-        &self,
-        armature: &Armature,
-        shared_ui: &mut Ui,
-        zip: &mut zip::ZipWriter<W>,
-        options: &FullFileOptions,
-    ) {
-        if shared_ui.image_sequences {
-            let bufs = utils::encode_sequence(armature, shared_ui, self);
-
-            let mut buf_idx = 0;
-            for a in 0..shared_ui.exporting_anims.len() {
-                if !shared_ui.exporting_anims[a] {
-                    continue;
-                }
-                zip.add_directory(armature.animations[a].name.clone(), options.clone())
-                    .unwrap();
-                for b in 0..bufs[buf_idx].len() {
-                    let png_name =
-                        armature.animations[a].name.to_string() + "/" + &b.to_string() + ".png";
-                    zip.start_file(png_name, options.clone()).unwrap();
-                    zip.write(&bufs[buf_idx][b]).unwrap();
-                }
-                buf_idx += 1;
-            }
-        } else {
-            let bufs = utils::encode_spritesheets(armature, shared_ui, self);
-            for b in 0..bufs.len() {
-                let png_name = b.to_string() + ".png";
-                zip.start_file(png_name, options.clone()).unwrap();
-                zip.write(&bufs[b]).unwrap();
-            }
-        }
-    }
-
-    fn skf_pack_videos(
-        &self,
-        armature: &Armature,
-        shared_ui: &mut Ui,
-        path: &PathBuf,
-        events: &mut EventState,
-    ) {
-        #[rustfmt::skip]
-        let ffmpeg_bin = if shared_ui.use_system_ffmpeg {
-            "ffmpeg".to_string()
-        } else {
-            #[cfg(target_os = "windows")] {
-            utils::bin_path().join("ffmpeg.exe").to_str().unwrap().to_string() }
-            #[cfg(not(target_os = "windows"))] {
-            utils::bin_path().join("ffmpeg").to_str().unwrap().to_string() }
-        };
-
-        let bufs = utils::encode_sequence(armature, shared_ui, self);
-        let mut buf_idx = 0;
-        let size = shared_ui.sprite_size;
-        for a in 0..armature.animations.len() {
-            let mut base = path.clone();
-            if !shared_ui.exporting_anims[a] {
-                continue;
-            }
-            base = base.join(armature.animations[a].name.clone());
-            let mut _path_str = &base.to_str().unwrap().to_string();
-            let fps = armature.animations[a].fps;
-            #[cfg(target_arch = "wasm32")]
-            {
-                _path_str = &armature.animations[a].name;
-            }
-
-            // encode and export videos via ffmpeg
-            let custom_error = if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
-                Self::encode_video(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin)
-            } else {
-                Self::encode_gif(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin)
-            };
-
-            // show ffmpeg error, if there's any
-            if custom_error != "" {
-                events.open_modal_raw(&custom_error, false);
-            }
-
-            buf_idx += 1;
-        }
-    }
+    }    
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn save(&self, shared: &mut Shared) {
