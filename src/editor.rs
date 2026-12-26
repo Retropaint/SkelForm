@@ -1707,6 +1707,9 @@ pub fn simple_event(
                 tab.selections.bone_ids = vec![];
             }
         }
+        Events::ToggleCutsceneBoundaries => {
+            cutscene.boundaries = value == 1.;
+        }
         Events::ToggleCutsceneBlackBars => {
             cutscene.black_bars = value == 1.;
         }

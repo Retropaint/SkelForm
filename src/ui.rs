@@ -2457,11 +2457,23 @@ fn animate_bar(
             ui.horizontal(|ui| {
                 ui.label("Boundaries:");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let mut checked = cutscene.black_bars;
+                    let mut checked = cutscene.boundaries;
                     if ui.checkbox(&mut checked, "").clicked() {
-                        events.toggle_cutscene_black_bars(checked);
+                        events.toggle_cutscene_boundaries(checked);
                     };
                 })
+            });
+
+            ui.add_enabled_ui(cutscene.boundaries, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label("Black bars:");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let mut checked = cutscene.black_bars;
+                        if ui.checkbox(&mut checked, "").clicked() {
+                            events.toggle_cutscene_black_bars(checked);
+                        };
+                    })
+                });
             });
         }
         shared_ui.anim_bar.scale = ui.min_rect().size().into();
