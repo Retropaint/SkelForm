@@ -1,9 +1,6 @@
 use wgpu::{Queue, RenderPass};
 
-use crate::{
-    renderer::{add_offseted_indices, world_vert},
-    *,
-};
+use crate::{renderer::world_vert, *};
 
 pub fn render(
     renderer: &mut Renderer,

@@ -4,7 +4,7 @@ use egui::*;
 
 use crate::{
     shared::Vec2,
-    ui::{self, EguiUi, TextInputOptions},
+    ui::{self, EguiUi},
     utils,
 };
 

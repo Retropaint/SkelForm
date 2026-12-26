@@ -1,6 +1,6 @@
 use crate::{
-    shared::{AnimElement, Armature, ArmatureTab, Cutscene, CutsceneArmature, EventState, Vec2},
-    ui::{EguiUi, TextInputOptions},
+    shared::{AnimElement, Armature, ArmatureTab, Cutscene, CutsceneArmature, EventState},
+    ui::EguiUi,
 };
 
 pub fn draw(

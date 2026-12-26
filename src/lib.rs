@@ -9,9 +9,7 @@
 //! `todo:` - not important as of being written, but good to keep in mind.
 
 use std::{
-    fs::File,
-    io::Error,
-    io::{ErrorKind, Result, Seek, Write},
+    io::{Result, Seek, Write},
     path::PathBuf,
     sync::Mutex,
 };

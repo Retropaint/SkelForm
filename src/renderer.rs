@@ -1592,7 +1592,7 @@ pub fn bone_vertices(
     #[rustfmt::skip]
     macro_rules! point {
         ($idx:expr, $color:expr, $size:expr, $rot:expr) => {
-            draw_point(&world_verts[$idx].pos, &camera, &config, &v2z, $color, v2z, $rot, radius * camera.zoom * $size)
+            draw_point(&world_verts[$idx].pos, &camera, &v2z, $color, v2z, $rot, radius * camera.zoom * $size)
         };
     }
     macro_rules! add_point {
@@ -1893,7 +1893,6 @@ pub fn create_tex_rect(tex_size: &Vec2) -> (Vec<Vertex>, Vec<u32>) {
 pub fn draw_point(
     offset: &Vec2,
     camera: &Camera,
-    config: &Config,
     pos: &Vec2,
     color: Color,
     camera_pos: Vec2,
@@ -1912,13 +1911,12 @@ pub fn draw_point(
         vert!(Vec2::new(point_size, -point_size), Vec2::new(1., 0.)),
     ];
 
-    draw_rect(verts, offset, camera, config, pos, camera_pos, rotation)
+    draw_rect(verts, offset, camera, pos, camera_pos, rotation)
 }
 
 fn draw_flow_kite(
     offset: &Vec2,
     camera: &Camera,
-    config: &Config,
     pos: &Vec2,
     color: Color,
     camera_pos: Vec2,
@@ -1938,14 +1936,13 @@ fn draw_flow_kite(
         vert!(Vec2::new(width, -height), Vec2::new(1., 0.)),
     ];
 
-    draw_rect(verts, offset, camera, config, pos, camera_pos, rotation)
+    draw_rect(verts, offset, camera, pos, camera_pos, rotation)
 }
 
 fn draw_rect(
     mut temp_verts: [Vertex; 4],
     offset: &Vec2,
     camera: &Camera,
-    config: &Config,
     pos: &Vec2,
     camera_pos: Vec2, // set to (0, 0) for vertex points
     rotation: f32,
@@ -2126,7 +2123,7 @@ pub fn draw_gridline(
         } else {
             regular_color
         };
-        verts.append(&mut draw_vertical_line(x, width, camera, config, color));
+        verts.append(&mut draw_vertical_line(x, width, camera, color));
         indices.append(&mut vec![i, i + 1, i + 2]);
         i += 3;
         x += config.gridline_gap as f32;
@@ -2145,7 +2142,7 @@ pub fn draw_gridline(
         } else {
             regular_color
         };
-        verts.append(&mut draw_horizontal_line(y, width, camera, config, color));
+        verts.append(&mut draw_horizontal_line(y, width, camera, color));
         indices.append(&mut vec![i, i + 1, i + 2]);
         i += 3;
         y += config.gridline_gap as f32;
@@ -2171,13 +2168,7 @@ macro_rules! vert {
     };
 }
 
-pub fn draw_horizontal_line(
-    y: f32,
-    width: f32,
-    camera: &Camera,
-    config: &Config,
-    color: Color,
-) -> Vec<Vertex> {
+pub fn draw_horizontal_line(y: f32, width: f32, camera: &Camera, color: Color) -> Vec<Vertex> {
     let edge = camera.zoom * 5.;
     let c = &camera;
     let vertices: Vec<Vertex> = vec![
@@ -2188,13 +2179,7 @@ pub fn draw_horizontal_line(
     vertices
 }
 
-pub fn draw_vertical_line(
-    x: f32,
-    width: f32,
-    camera: &Camera,
-    config: &Config,
-    color: Color,
-) -> Vec<Vertex> {
+pub fn draw_vertical_line(x: f32, width: f32, camera: &Camera, color: Color) -> Vec<Vertex> {
     let edge = camera.zoom * 5.;
     let c = &camera;
     let r = camera.aspect_ratio();
@@ -2280,9 +2265,8 @@ pub fn draw_render_points(
             normal_size
         } * camera.zoom;
 
-        let (mut this_verts, mut this_indices) = draw_point(
-            &zero, &camera, &config, &bone.pos, color, camera.pos, 0., elapsed,
-        );
+        let (mut this_verts, mut this_indices) =
+            draw_point(&zero, &camera, &bone.pos, color, camera.pos, 0., elapsed);
 
         // bones can be selected by clicking on their point
         let mouse_on_it = utils::in_bounding_box(&input.mouse, &this_verts, &camera.window).1;
@@ -2294,9 +2278,8 @@ pub fn draw_render_points(
             if sel_bone_ids.contains(&bone.id) {
                 color += Color::new(64, 64, 64, 255);
             }
-            (this_verts, this_indices) = draw_point(
-                &zero, &camera, &config, &bone.pos, color, camera.pos, 0., elapsed,
-            );
+            (this_verts, this_indices) =
+                draw_point(&zero, &camera, &bone.pos, color, camera.pos, 0., elapsed);
 
             let mut on_click_id = bone.id;
             // QoL: select parent of textured bone if it's called 'Texture'
@@ -2396,7 +2379,7 @@ pub fn draw_kites(
         }
         #[rustfmt::skip]
         let (mut this_verts, mut this_indices) = draw_flow_kite(
-            &Vec2::new(0., 0.), &camera, &config, &renderer.temp_arm.bones[p].pos, color, camera.pos, kite_rot, kite_width
+            &Vec2::new(0., 0.), &camera, &renderer.temp_arm.bones[p].pos, color, camera.pos, kite_rot, kite_width
         );
         kite_verts.append(&mut this_verts);
         add_offseted_indices(&mut this_indices, &mut kite_indices);
@@ -2497,9 +2480,9 @@ fn transform_ring(
     let scale_radius = distance_scale * camera.zoom * size_elapsed;
     scale_col -= Color::new(25, 25, 25, 0);
     #[rustfmt::skip]
-    let (mut verts_rot, mut indices_rot) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, rot_col, camera.pos, 0., rot_radius);
+    let (mut verts_rot, mut indices_rot) = draw_point(&Vec2::ZERO, camera, &sel_bone.pos, rot_col, camera.pos, 0., rot_radius);
     #[rustfmt::skip]
-    let (mut verts_scale, mut indices_scale) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, camera.pos, 0., scale_radius);
+    let (mut verts_scale, mut indices_scale) = draw_point(&Vec2::ZERO, camera, &sel_bone.pos, scale_col, camera.pos, 0., scale_radius);
     verts_rot.extend_from_slice(&mut verts_scale);
     add_offseted_indices(&mut indices_scale, &mut indices_rot);
     setup_render_buffer(&renderer.ring_buffer, &verts_rot, &indices_rot, queue);
@@ -2513,7 +2496,7 @@ fn transform_ring(
     }
     render_pass.set_bind_group(0, &renderer.circle_bindgroup, &[]);
     #[rustfmt::skip]
-    let (mut sel_verts, mut sel_indices) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, rot_col, camera.pos, 0., rot_radius);
+    let (mut sel_verts, mut sel_indices) = draw_point(&Vec2::ZERO, camera, &sel_bone.pos, rot_col, camera.pos, 0., rot_radius);
 
     // setup scale background
     if temporary != 2 {
@@ -2523,7 +2506,7 @@ fn transform_ring(
     }
     render_pass.set_bind_group(0, &renderer.circle_bindgroup, &[]);
     #[rustfmt::skip]
-    let (mut sel_verts1, mut sel_indices1) = draw_point(&Vec2::ZERO, camera, config, &sel_bone.pos, scale_col, camera.pos, 0., scale_radius);
+    let (mut sel_verts1, mut sel_indices1) = draw_point(&Vec2::ZERO, camera, &sel_bone.pos, scale_col, camera.pos, 0., scale_radius);
 
     // draw both backgrounds
     sel_verts.append(&mut sel_verts1);

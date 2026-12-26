@@ -14,7 +14,6 @@ pub fn draw(
 ) {
     let str_header = shared_ui.loc("keyframe_panel.header");
     ui.heading(format!("{} ({})", str_header, selections.anim_frame));
-    let sel = selections.clone();
 
     #[allow(unreachable_code)]
     let frame = selections.anim_frame;
