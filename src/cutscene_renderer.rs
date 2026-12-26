@@ -187,12 +187,12 @@ pub fn render_stage(
 
         rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
         let buf = &renderer.ring_buffer;
-        let scale = cam.anim_scale / 2.;
+        let scale = cam.anim_scale / 2. / cam.anim_zoom;
         let indices = &mut vec![];
         let mut verts = vec![];
 
         if cutscene.black_bars {
-            let edge = window.x * (window.x / window.y);
+            let edge = window.x * (window.x / window.y) / cam.anim_zoom;
             let lb = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
             verts.extend_from_slice(&draw_black_bar(lb.0, lb.1, &bb_cam, indices, &buf, queue));
             let rb = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
@@ -200,9 +200,7 @@ pub fn render_stage(
         } else {
             macro_rules! vert {
                 ($p1:expr, $p2:expr) => {
-                    let p1 = $p1 / cam.anim_zoom;
-                    let p2 = $p2 / cam.anim_zoom;
-                    add_line_vert(p1, p2, &bb_cam, &mut verts, indices);
+                    add_line_vert($p1, $p2, &bb_cam, &mut verts, indices);
                 };
             }
             vert!(Vec2::new(scale.x, -scale.y), Vec2::new(scale.x, scale.y));
