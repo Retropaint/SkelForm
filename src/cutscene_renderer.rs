@@ -113,6 +113,38 @@ pub fn add_line_vert(
     renderer::add_offseted_indices(&mut indices, line_indices);
 }
 
+pub fn draw_black_bar(
+    top_left: Vec2,
+    bottom_right: Vec2,
+    camera: &Camera,
+    indices: &mut Vec<u32>,
+    buffer: &RenderBuffer,
+    queue: &Queue,
+) -> Vec<Vertex> {
+    renderer::add_offseted_indices(&mut vec![0, 1, 2, 1, 2, 3], indices);
+
+    let col = Some(Color::new(0, 0, 0, 255));
+    macro_rules! vert {
+        ($pos:expr) => {
+            renderer::vert(Some($pos), col, Some(Vec2::new(0., 0.)))
+        };
+    }
+
+    let aspect_ratio = camera.aspect_ratio();
+    let verts = vec![
+        vert!(Vec2::new(top_left.x, bottom_right.y)),
+        vert!(Vec2::new(bottom_right.x, bottom_right.y)),
+        vert!(Vec2::new(top_left.x, top_left.y)),
+        vert!(Vec2::new(bottom_right.x, top_left.y)),
+    ];
+    vec![
+        world_vert(verts[0], &camera, aspect_ratio, Vec2::default()),
+        world_vert(verts[1], &camera, aspect_ratio, Vec2::default()),
+        world_vert(verts[2], &camera, aspect_ratio, Vec2::default()),
+        world_vert(verts[3], &camera, aspect_ratio, Vec2::default()),
+    ]
+}
+
 pub fn render_stage(
     renderer: &Renderer,
     cutscene: &Cutscene,
@@ -145,8 +177,6 @@ pub fn render_stage(
     }
 
     if !screenshot && cutscene.stage && cutscene.black_bars {
-        let mut verts = vec![];
-        let mut indices = vec![];
         let cam = &cutscene.cam();
 
         // camera should be at origin, for black bars to stay still
@@ -155,25 +185,22 @@ pub fn render_stage(
             ..camera.clone()
         };
 
-        macro_rules! vert {
-            ($p1:expr, $p2:expr) => {
-                let p1 = $p1 / cam.anim_zoom;
-                let p2 = $p2 / cam.anim_zoom;
-                add_line_vert(p1, p2, &bb_cam, &mut verts, &mut indices);
-            };
-        }
-        vert!(
-            Vec2::new(cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
-            Vec2::new(cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
-        );
-        vert!(
-            Vec2::new(-cam.anim_scale.x / 2., -cam.anim_scale.y / 2.),
-            Vec2::new(-cam.anim_scale.x / 2., cam.anim_scale.y / 2.)
-        );
-
-        rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
-        renderer::setup_render_buffer(&renderer.ring_buffer, &verts, &indices, queue);
         let buffer = &renderer.ring_buffer;
+        rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
+        let mut indices: Vec<u32> = vec![];
+
+        let lb = (
+            Vec2::new(-9999., 9999.),
+            Vec2::new(-cam.anim_scale.x / 2., -9999.),
+        );
+        let rb = (
+            Vec2::new(-9999., 9999.),
+            Vec2::new(-cam.anim_scale.x / 2., -9999.),
+        );
+        let mut verts = draw_black_bar(lb.0, lb.1, &bb_cam, &mut indices, buffer, queue);
+        let rb_verts = draw_black_bar(rb.0, rb.1, &bb_cam, &mut indices, buffer, queue);
+        verts.extend_from_slice(&rb_verts);
+        renderer::setup_render_buffer(&buffer, &verts, &indices, queue);
         renderer::draw(buffer, rp, 0, indices.len());
     }
 }

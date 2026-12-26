@@ -157,6 +157,7 @@ fn init_shared(shared: &mut Shared) {
     shared.cutscene = Cutscene {
         clear_color: Color::new(100, 100, 100, 100),
         sel_arm_idx: -1,
+        black_bars: true,
         editor_camera: Camera {
             zoom: 2000.,
             ..Default::default()
