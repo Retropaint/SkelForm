@@ -1693,7 +1693,13 @@ pub fn simple_event(
         }
         Events::ToggleCutsceneStage => {
             cutscene.stage = value == 1.;
-            ui.last_selected = "".to_string();
+            if !cutscene.stage {
+                if cutscene.sel_arm_idx == 0 {
+                    ui.last_selected = "scenecam".to_string();
+                } else {
+                    ui.last_selected = "scenearm".to_string();
+                }
+            }
 
             // prevent armatures from being translucent
             for tab in tabs {

@@ -168,13 +168,8 @@ pub fn draw(
         modal::modal(context, shared_ui, &config);
     }
     if shared_ui.settings_modal {
-        settings_modal::draw(
-            shared_ui,
-            config,
-            &tabs[shared_ui.sel_tab].camera,
-            events,
-            context,
-        );
+        let cam = &tabs[shared_ui.sel_tab].camera;
+        settings_modal::draw(shared_ui, config, cam, events, context);
     }
     if shared_ui.startup_window {
         startup_window::startup_modal(context, shared_ui, events, &config);
@@ -183,25 +178,13 @@ pub fn draw(
         modal::donating_modal(context, shared_ui, &config);
     }
     if shared_ui.atlas_modal {
-        atlas_modal::draw(
-            context,
-            config,
-            &tabs[shared_ui.sel_tab].selections,
-            &tabs[shared_ui.sel_tab].armature,
-            shared_ui,
-            input,
-            events,
-        );
+        let sel = &tabs[shared_ui.sel_tab].selections;
+        let arm = &tabs[shared_ui.sel_tab].armature;
+        atlas_modal::draw(context, config, &sel, &arm, shared_ui, input, events);
     }
     if shared_ui.export_modal {
-        export_modal::draw(
-            context,
-            shared_ui,
-            &edit_mode,
-            config,
-            events,
-            &tabs[shared_ui.sel_tab].armature,
-        );
+        let arm = &tabs[shared_ui.sel_tab].armature;
+        export_modal::draw(context, shared_ui, &edit_mode, config, events, &arm);
     }
     if shared_ui.lang_import_modal {
         modal::lang_import_modal(context, shared_ui, &config, events);
@@ -242,17 +225,11 @@ pub fn draw(
 
     // render top panel
     let buffer = &copy_buffer;
+    let sel = &tabs[shared_ui.sel_tab].selections;
+    let arm = &tabs[shared_ui.sel_tab].armature;
+    let cam = &tabs[shared_ui.sel_tab].camera;
     style_once!(top_panel(
-        context,
-        config,
-        shared_ui,
-        events,
-        &tabs[shared_ui.sel_tab].selections,
-        &tabs[shared_ui.sel_tab].armature,
-        &tabs[shared_ui.sel_tab].camera,
-        edit_mode,
-        buffer,
-        cutscene
+        context, config, shared_ui, events, &sel, &arm, &cam, edit_mode, buffer, cutscene
     ));
 
     if !cutscene.open && (tabs.len() > 1 || !config.no_single_tabs) {
@@ -279,15 +256,11 @@ pub fn draw(
 
     // render armature window
     if !cutscene.open {
+        let arm = &tabs[shared_ui.sel_tab].armature;
+        let sel = &tabs[shared_ui.sel_tab].selections;
+        let cam = &tabs[shared_ui.sel_tab].camera;
         style_once!(armature_window::draw(
-            context,
-            events,
-            config,
-            &tabs[shared_ui.sel_tab].armature,
-            &tabs[shared_ui.sel_tab].selections,
-            edit_mode,
-            shared_ui,
-            &tabs[shared_ui.sel_tab].camera
+            context, events, config, &arm, &sel, edit_mode, shared_ui, &cam
         ));
     } else if !cutscene.stage {
         let camera = &tabs[shared_ui.sel_tab].camera;
@@ -297,12 +270,9 @@ pub fn draw(
     }
 
     // get current properties of selected bone, including animations
-    let selected_bone = if let Some(bone) = tabs[shared_ui.sel_tab]
-        .armature
-        .try_anim_bones()
-        .iter()
-        .find(|bone| bone.id == tabs[shared_ui.sel_tab].selections.sel_bone())
-    {
+    let bone_id = tabs[shared_ui.sel_tab].selections.sel_bone();
+    let anim_bones = tabs[shared_ui.sel_tab].armature.try_anim_bones();
+    let selected_bone = if let Some(bone) = anim_bones.iter().find(|bone| bone.id == bone_id) {
         bone.clone()
     } else {
         Bone::default()
@@ -343,6 +313,8 @@ pub fn draw(
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
                 scroll_area.show(ui, |ui| {
                     let last_selected = &shared_ui.last_selected;
+                    let sel = &tabs[shared_ui.sel_tab].selections;
+                    let arm = &tabs[shared_ui.sel_tab].armature;
                     if last_selected == "scenecam" {
                         cutscene_camera_panel::draw(ui, shared_ui, cutscene, events);
                     } else if last_selected == "scenearm" && cutscene.sel_arm() != None {
@@ -364,21 +336,10 @@ pub fn draw(
                         let sel = &tabs[shared_ui.sel_tab].selections;
                         keyframe_panel::draw(ui, sel, anim, events, shared_ui, config);
                     } else if (last_selected == "style" || last_selected == "texture")
-                        && tabs[shared_ui.sel_tab]
-                            .armature
-                            .sel_style(&tabs[shared_ui.sel_tab].selections)
-                            != None
+                        && arm.sel_style(&sel) != None
                     {
-                        style_panel::draw(
-                            ui,
-                            shared_ui,
-                            &config,
-                            &tabs[shared_ui.sel_tab].selections,
-                            &tabs[shared_ui.sel_tab].armature,
-                            events,
-                            input,
-                            &tabs[shared_ui.sel_tab].camera,
-                        );
+                        let cam = &tabs[shared_ui.sel_tab].camera;
+                        style_panel::draw(ui, shared_ui, &config, &sel, &arm, events, input, &cam);
                     } else if tabs[shared_ui.sel_tab].armature.bones.len() > 1 {
                         ui.heading("Armature Shortcuts");
                         ui.add_space(10.);
@@ -404,24 +365,14 @@ pub fn draw(
     if shared_ui.dragging_element == "texture" && !tabs[shared_ui.sel_tab].camera.on_ui {
         if context.dragged_id() != None {
             egui::Area::new("dragging_texture".into()).show(context, |ui| {
-                let tex_size = tabs[shared_ui.sel_tab]
-                    .armature
-                    .sel_style(&tabs[shared_ui.sel_tab].selections)
-                    .unwrap()
-                    .textures[shared_ui.dragging_id as usize]
-                    .size
-                    / 4.;
+                let sel = &tabs[shared_ui.sel_tab].selections;
+                let arm = &tabs[shared_ui.sel_tab].armature;
+                let dragging_id = shared_ui.dragging_id as usize;
+                let tex_size = arm.sel_style(&sel).unwrap().textures[dragging_id].size / 4.;
                 let pos = input.mouse / 2. - tex_size / 2.;
                 let rect = egui::Rect::from_min_size(pos.into(), tex_size.into());
                 let drag_id = shared_ui.dragging_id as usize;
-                style_panel::draw_texture_overlay(
-                    drag_id,
-                    &tabs[shared_ui.sel_tab].armature,
-                    &tabs[shared_ui.sel_tab].selections,
-                    ui,
-                    &rect,
-                    config,
-                );
+                style_panel::draw_texture_overlay(drag_id, &arm, &sel, ui, &rect, config);
             });
         } else if context.drag_stopped_id() != None {
             let mouse_pos = world_mouse(input.mouse, &tabs[shared_ui.sel_tab].camera);
@@ -495,24 +446,10 @@ pub fn draw(
     }
 
     if tabs[shared_ui.sel_tab].selections.bone_ids.len() > 0 {
-        edit_mode_bar(
-            context,
-            &tabs[shared_ui.sel_tab].armature,
-            &tabs[shared_ui.sel_tab].selections,
-            edit_mode,
-            events,
-            shared_ui,
-            config,
-        );
-        bone_pivot_bar(
-            context,
-            &tabs[shared_ui.sel_tab].armature,
-            &tabs[shared_ui.sel_tab].selections,
-            edit_mode,
-            events,
-            shared_ui,
-            config,
-        );
+        let sel = &tabs[shared_ui.sel_tab].selections;
+        let arm = &tabs[shared_ui.sel_tab].armature;
+        edit_mode_bar(context, &arm, &sel, edit_mode, events, shared_ui, config);
+        bone_pivot_bar(context, &arm, &sel, edit_mode, events, shared_ui, config);
     }
 
     if tabs[shared_ui.sel_tab].armature.bones.len() > 0 || cutscene.open {
@@ -546,20 +483,12 @@ pub fn draw(
 
     // show hovered bone's name
     let hbid = tabs[shared_ui.sel_tab].selections.hovering_bone_id;
-    let sel_bone = tabs[shared_ui.sel_tab]
-        .armature
-        .sel_bone(&tabs[shared_ui.sel_tab].selections);
-    if hbid != -1
-        && !tabs[shared_ui.sel_tab].camera.on_ui
-        && (sel_bone == None || hbid != sel_bone.unwrap().id)
-    {
+    let arm = &tabs[shared_ui.sel_tab].armature;
+    let cam = &tabs[shared_ui.sel_tab].camera;
+    let sel_bone = arm.sel_bone(&tabs[shared_ui.sel_tab].selections);
+    if hbid != -1 && !cam.on_ui && (sel_bone == None || hbid != sel_bone.unwrap().id) {
         let mouse = input.mouse / shared_ui.scale;
-        if let Some(bone) = tabs[shared_ui.sel_tab]
-            .armature
-            .bones
-            .iter()
-            .find(|b| b.id == hbid)
-        {
+        if let Some(bone) = arm.bones.iter().find(|b| b.id == hbid) {
             context.debug_painter().debug_text(
                 egui::Pos2::new(mouse.x, mouse.y - 13.),
                 egui::Align2::CENTER_CENTER,
@@ -605,11 +534,7 @@ pub fn draw(
         };
     }
 
-    if tabs[shared_ui.sel_tab]
-        .armature
-        .sel_bone(&tabs[shared_ui.sel_tab].selections)
-        != None
-    {
+    if arm.sel_bone(&tabs[shared_ui.sel_tab].selections) != None {
         // show which temporary mode will activate on press
         if !input.left_down && !edit_mode.editing_mesh {
             if let Some(temporary) = &edit_mode.temporary {
@@ -669,11 +594,9 @@ pub fn draw(
     }
 
     // show global transforms of selected bone if holding ;
-    if input.global_bone && tabs[shared_ui.sel_tab].selections.bone_ids.len() != 0 {
-        if let Some(bone) = temp_bones
-            .iter()
-            .find(|bone| bone.id == tabs[shared_ui.sel_tab].selections.sel_bone())
-        {
+    let sel = &tabs[shared_ui.sel_tab].selections;
+    if input.global_bone && sel.bone_ids.len() != 0 {
+        if let Some(bone) = temp_bones.iter().find(|bone| bone.id == sel.sel_bone()) {
             let area_pos = egui::Pos2::new(0., 0.);
             let area = egui::Area::new("globl_bone".into()).fixed_pos(area_pos);
             area.show(context, |ui| {
@@ -707,16 +630,10 @@ pub fn process_inputs(
         input.holding_mod = i.modifiers.command;
         input.holding_shift = i.modifiers.shift;
         if shared_ui.rename_id == "" {
-            kb_inputs(
-                i,
-                shared_ui,
-                events,
-                config,
-                &mut tab.selections,
-                edit_mode,
-                &mut tab.armature,
-                &tab.camera,
-            );
+            let arm = &mut tab.armature;
+            let sel = &mut tab.selections;
+            let cam = &tab.camera;
+            kb_inputs(i, shared_ui, events, config, sel, edit_mode, arm, cam);
         }
         shared_ui.last_pressed = i.keys_down.iter().last().copied();
 

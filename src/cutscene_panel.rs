@@ -85,9 +85,7 @@ pub fn draw(
         });
 
         shared_ui.pointer_on_armature = area.inner.response.contains_pointer();
-
         ui.add_space(2.);
-
         shared_ui.armature_panel_rect = Some(ui.min_rect());
     });
 
