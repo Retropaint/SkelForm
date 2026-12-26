@@ -359,6 +359,7 @@ pub fn encode_sequence(
     animations: &Vec<Animation>,
     shared_ui: &mut shared::Ui,
     backend: &BackendRenderer,
+    size: Vec2,
 ) -> Vec<Vec<Vec<u8>>> {
     let mut bufs = vec![];
 
@@ -371,12 +372,8 @@ pub fn encode_sequence(
         bufs.push(vec![]);
 
         for (_, sprite) in shared_ui.rendered_spritesheets[idx].iter().enumerate() {
-            let img = utils::process_screenshot(
-                &sprite.buffer,
-                &backend.gpu.device,
-                backend.gpu.surface_format,
-                shared_ui.sprite_size,
-            );
+            let format = backend.gpu.surface_format;
+            let img = utils::process_screenshot(&sprite.buffer, &backend.gpu.device, format, size);
             let new_img = image::load_from_memory(&img).unwrap();
 
             let mut png_buf = Vec::new();

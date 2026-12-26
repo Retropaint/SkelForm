@@ -1239,7 +1239,12 @@ impl BackendRenderer {
         options: &FullFileOptions,
     ) {
         if shared_ui.image_sequences {
-            let bufs = utils::encode_sequence(&armature.animations, shared_ui, self);
+            let bufs = utils::encode_sequence(
+                &armature.animations,
+                shared_ui,
+                self,
+                shared_ui.sprite_size,
+            );
 
             let mut buf_idx = 0;
             for a in 0..shared_ui.exporting_anims.len() {
@@ -1291,7 +1296,8 @@ impl BackendRenderer {
             utils::bin_path().join(ext).to_str().unwrap().to_string()
         };
 
-        let bufs = utils::encode_sequence(&armature.animations, shared_ui, self);
+        let bufs =
+            utils::encode_sequence(&armature.animations, shared_ui, self, shared_ui.sprite_size);
         let mut buf_idx = 0;
         let size = shared_ui.sprite_size;
         for a in 0..armature.animations.len() {
@@ -1350,7 +1356,8 @@ impl BackendRenderer {
             utils::bin_path().join(ext).to_str().unwrap().to_string()
         };
 
-        let bufs = utils::encode_sequence(&vec![cutscene.animation.clone()], shared_ui, self);
+        let anim = &vec![cutscene.animation.clone()];
+        let bufs = utils::encode_sequence(anim, shared_ui, self, shared_ui.sprite_size);
         let size = shared_ui.sprite_size;
 
         let mut base = path.clone();
