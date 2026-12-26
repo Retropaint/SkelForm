@@ -1038,6 +1038,7 @@ impl BackendRenderer {
                     render_pass,
                     &shared.tabs,
                     window,
+                    false,
                 );
             } else {
                 cutscene_renderer::render(
@@ -1357,8 +1358,9 @@ impl BackendRenderer {
         };
 
         let anim = &vec![cutscene.animation.clone()];
-        let bufs = utils::encode_sequence(anim, shared_ui, self, shared_ui.sprite_size);
-        let size = shared_ui.sprite_size;
+        let bufs = utils::encode_sequence(anim, shared_ui, self, cutscene.cam().scale);
+        //let size = shared_ui.sprite_size;
+        let size = cutscene.cam().scale;
 
         let mut base = path.clone();
         base = base.join(cutscene.animation.name.clone());
@@ -1795,7 +1797,9 @@ impl BackendRenderer {
             let rp = &mut render_pass;
             let queue = &self.gpu.queue;
             let window = tabs[0].camera.window;
-            cutscene_renderer::render_stage(&renderer, cutscene, config, queue, rp, tabs, window);
+            cutscene_renderer::render_stage(
+                &renderer, cutscene, config, queue, rp, tabs, window, true,
+            );
         }
 
         // pad screenshot width to a multiple of 256
@@ -1804,7 +1808,7 @@ impl BackendRenderer {
         let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u32;
         let padded_bytes_per_row = ((unpadded_bytes_per_row + align - 1) / align) * align;
 
-        let buffer_size = (padded_bytes_per_row * height * 4) as u64;
+        let buffer_size = (padded_bytes_per_row * height) as u64;
         let output_buffer = self.gpu.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Readback Buffer"),
             size: buffer_size,

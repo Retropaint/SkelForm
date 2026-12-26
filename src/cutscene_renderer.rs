@@ -121,13 +121,14 @@ pub fn render_stage(
     rp: &mut RenderPass,
     tabs: &Vec<ArmatureTab>,
     window: Vec2,
+    screenshot: bool,
 ) {
     let res = cutscene.cam().anim_scale;
     let camera = &Camera {
         pos: cutscene.cam().anim_pos,
         zoom: res.y / cutscene.cam().anim_zoom / 2.,
         on_ui: false,
-        window: window / res.y,
+        window: if screenshot { res } else { window / res.y },
     };
 
     for a in 0..cutscene.armatures.len() {
@@ -143,7 +144,7 @@ pub fn render_stage(
         utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
     }
 
-    if cutscene.stage && cutscene.black_bars {
+    if !screenshot && cutscene.stage && cutscene.black_bars {
         let mut verts = vec![];
         let mut indices = vec![];
         let cam = &cutscene.cam();
