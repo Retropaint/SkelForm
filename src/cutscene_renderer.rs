@@ -185,21 +185,25 @@ pub fn render_stage(
             ..camera.clone()
         };
 
-        let buffer = &renderer.ring_buffer;
         rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
         let mut indices: Vec<u32> = vec![];
-
-        let lb = (
+        let mut verts = draw_black_bar(
             Vec2::new(-9999., 9999.),
             Vec2::new(-cam.anim_scale.x / 2., -9999.),
+            &bb_cam,
+            &mut indices,
+            &renderer.ring_buffer,
+            queue,
         );
-        let rb = (
-            Vec2::new(-9999., 9999.),
-            Vec2::new(-cam.anim_scale.x / 2., -9999.),
-        );
-        let mut verts = draw_black_bar(lb.0, lb.1, &bb_cam, &mut indices, buffer, queue);
-        let rb_verts = draw_black_bar(rb.0, rb.1, &bb_cam, &mut indices, buffer, queue);
-        verts.extend_from_slice(&rb_verts);
+        verts.extend_from_slice(&draw_black_bar(
+            Vec2::new(cam.anim_scale.x / 2., 9999.),
+            Vec2::new(9999., -9999.),
+            &bb_cam,
+            &mut indices,
+            &renderer.ring_buffer,
+            queue,
+        ));
+        let buffer = &renderer.ring_buffer;
         renderer::setup_render_buffer(&buffer, &verts, &indices, queue);
         renderer::draw(buffer, rp, 0, indices.len());
     }
