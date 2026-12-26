@@ -54,7 +54,7 @@ pub fn draw(
         });
     });
 
-    // animation dropdown
+    // armature filename
     ui.horizontal(|ui| {
         ui.label("Armature:");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

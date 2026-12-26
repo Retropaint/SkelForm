@@ -128,7 +128,9 @@ pub fn iterate_events(
             _ => {}
         }
 
-        if cutscene.animating && element != AnimElement::ArmFilename {
+        let scaling_camera =
+            actor_id == 0 && (element == AnimElement::ScaleX || element == AnimElement::ScaleY);
+        if cutscene.animating && !scaling_camera && element != AnimElement::ArmFilename {
             let anim = &mut cutscene.animation;
 
             // get or create keyframe in this frame, and set its value
