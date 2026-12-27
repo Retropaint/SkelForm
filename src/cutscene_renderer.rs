@@ -163,7 +163,7 @@ pub fn render_stage(
 
     for a in 0..cutscene.armatures.len() {
         let scenearm = &cutscene.armatures[a];
-        if scenearm.arm_idx == -1 {
+        if tabs.get(scenearm.arm_idx as usize) == None {
             continue;
         }
 

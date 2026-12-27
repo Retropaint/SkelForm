@@ -2252,6 +2252,26 @@ impl Animation {
         )
     }
 
+    pub fn smoothed_keyframes(
+        &self,
+        current: f32,
+        target_id: i32,
+        element: AnimElement,
+        default: f32,
+        frame: i32,
+        smooth_frames: i32,
+    ) -> f32 {
+        let result = self.interpolate_keyframes(target_id, element, default, frame);
+        utils::interp(
+            frame,
+            smooth_frames,
+            current,
+            result,
+            Vec2::new(0.3333, 0.3333),
+            Vec2::new(0.6666, 0.6666),
+        )
+    }
+
     pub fn is_playing(&self) -> bool {
         self.elapsed != None
     }
@@ -3455,6 +3475,38 @@ pub struct CutsceneArmature {
     pub arm_idx: i32,
 }
 
+impl CutsceneArmature {
+    pub fn animate_smooth_bones(
+        &mut self,
+        src_arm: &Armature,
+        anim_idx: usize,
+        anim_frame: i32,
+        smooth_frames: i32,
+    ) {
+        let anim_bones = src_arm.get_animated_bones(anim_idx, anim_frame);
+
+        macro_rules! interp {
+            ($self_field:expr, $anim_field:expr) => {
+                $self_field = utils::interp(
+                    anim_frame,
+                    smooth_frames,
+                    $self_field,
+                    $anim_field,
+                    Vec2::new(0.333, 0.333),
+                    Vec2::new(0.666, 0.666),
+                )
+            };
+        }
+
+        for b in 0..self.animated_bones.len() {
+            interp!(self.animated_bones[b].pos.x, anim_bones[b].pos.x);
+            interp!(self.animated_bones[b].pos.y, anim_bones[b].pos.y);
+            interp!(self.animated_bones[b].scale.x, anim_bones[b].scale.x);
+            interp!(self.animated_bones[b].scale.y, anim_bones[b].scale.y);
+        }
+    }
+}
+
 impl AnimListElement for CutsceneArmature {
     fn id(&self) -> i32 {
         self.id
@@ -3564,15 +3616,14 @@ impl Cutscene {
             arm.anim_zoom = anim.interpolate_keyframes(arm.id, AE::Zindex, arm.zoom, frame);
 
             // processing currently playing animation
-            arm.anim_playing_anim = prev_frame!(AE::PlayingAnim, arm.playing_anim) as i32;
+            let pa = AE::PlayingAnim;
+            arm.anim_playing_anim = prev_frame!(pa, arm.playing_anim) as i32;
             if arm.anim_playing_anim != -1 {
-                let init_frame =
-                    kfs[utils::get_prev_frame(frame, kfs, arm.id, &AE::PlayingAnim)].frame;
+                let init_frame = kfs[utils::get_prev_frame(frame, kfs, arm.id, &pa)].frame;
                 let playing_frame = frame - init_frame as i32;
                 if let Some(tab) = tabs.get(arm.arm_idx as usize) {
-                    let tab_arm = &tab.armature;
-                    arm.animated_bones =
-                        tab_arm.get_animated_bones(arm.anim_playing_anim as usize, playing_frame);
+                    let anim_idx = arm.anim_playing_anim as usize;
+                    arm.animate_smooth_bones(&tab.armature, anim_idx, playing_frame, 10);
                 }
             }
         }
