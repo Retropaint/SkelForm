@@ -1341,9 +1341,8 @@ impl BackendRenderer {
         };
 
         let anim = &vec![cutscene.animation.clone()];
-        let bufs = utils::encode_sequence(anim, shared_ui, self, cutscene.cam().scale);
-        //let size = shared_ui.sprite_size;
-        let size = cutscene.cam().scale;
+        let res = cutscene.cam().scale * shared_ui.scene_res_quality;
+        let bufs = utils::encode_sequence(anim, shared_ui, self, res);
 
         let mut _path_str = &path.to_str().unwrap().to_string();
         let fps = cutscene.animation.fps;
@@ -1354,12 +1353,12 @@ impl BackendRenderer {
 
         // encode and export videos via ffmpeg
         if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
-            match Self::encode_video(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin) {
+            match Self::encode_video(bufs[0].clone(), fps, res, _path_str, &ffmpeg_bin) {
                 Err(e) => events.open_modal_raw(&e.to_string(), false),
                 _ => {}
             };
         } else {
-            match Self::encode_gif(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin) {
+            match Self::encode_gif(bufs[0].clone(), fps, res, _path_str, &ffmpeg_bin) {
                 Err(e) => events.open_modal_raw(&e.to_string(), false),
                 _ => {}
             };

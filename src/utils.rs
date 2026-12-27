@@ -271,7 +271,7 @@ pub fn render_cutscene_spritesheets(shared: &mut crate::Shared, backend: &Backen
         shared.cutscene.animate(&shared.tabs);
         let color = shared.cutscene.clear_color.clone();
         backend.take_cutscene_screenshot(
-            shared.cutscene.cam().scale,
+            shared.cutscene.cam().scale * shared.ui.scene_res_quality,
             &color,
             &mut shared.ui.rendered_spritesheets[0],
             &mut shared.ui.mapped_frames,

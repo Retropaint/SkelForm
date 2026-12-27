@@ -196,6 +196,7 @@ fn init_shared(shared: &mut Shared) {
         *anim = true;
     }
     shared.ui.anim_cycles = 1;
+    shared.ui.scene_res_quality = 1.;
 
     #[cfg(not(target_arch = "wasm32"))]
     {

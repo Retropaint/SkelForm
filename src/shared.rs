@@ -699,6 +699,7 @@ pub struct Ui {
     pub anim_cycles: i32,
     pub mapped_frames: Arc<Mutex<usize>>,
     pub export_global_bounds: bool,
+    pub scene_res_quality: f32,
 
     // used for the UpdateConfig event
     pub updated_config: Config,

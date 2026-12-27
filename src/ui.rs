@@ -184,7 +184,9 @@ pub fn draw(
     }
     if shared_ui.export_modal {
         let arm = &tabs[shared_ui.sel_tab].armature;
-        export_modal::draw(context, shared_ui, &edit_mode, config, events, &arm);
+        export_modal::draw(
+            context, shared_ui, &edit_mode, config, events, &arm, cutscene,
+        );
     }
     if shared_ui.lang_import_modal {
         modal::lang_import_modal(context, shared_ui, &config, events);

@@ -5,6 +5,7 @@ use egui::IntoAtoms;
 
 use crate::{
     settings_modal::{alt_hor, basic_checkbox, settings_button},
+    shared::Cutscene,
     ui::EguiUi,
     Armature, Config, EditMode, EventState, ExportImgFormat, SettingsState,
 };
@@ -37,6 +38,7 @@ pub fn draw(
     config: &Config,
     events: &mut EventState,
     armature: &Armature,
+    cutscene: &Cutscene,
 ) {
     let mut pressed_export = false;
 
@@ -72,7 +74,9 @@ pub fn draw(
                     let h = &mut is_hovered;
                     type SS = SettingsState;
                     settings_button(str_armature, SS::Ui, ui, shared_ui, &config, width, h);
-                    settings_button(str_image, SS::Editing, ui, shared_ui, &config, width, h);
+                    if !cutscene.open {
+                        settings_button(str_image, SS::Editing, ui, shared_ui, &config, width, h);
+                    }
                     if settings_button(str_video, SS::Keyboard, ui, shared_ui, &config, width, h)
                         .clicked()
                     {
@@ -103,7 +107,7 @@ pub fn draw(
                             }
                             SettingsState::Editing => image_export(ui, shared_ui, config, armature),
                             SettingsState::Keyboard => {
-                                video_export(ui, shared_ui, config, armature)
+                                video_export(ui, shared_ui, config, armature, cutscene)
                             }
                             _ => {}
                         });
@@ -397,6 +401,7 @@ pub fn video_export(
     shared_ui: &mut crate::Ui,
     config: &Config,
     armature: &Armature,
+    cutscene: &Cutscene,
 ) {
     ui.heading(shared_ui.loc("export_modal.video.header"));
     let _width = ui.available_width() - 20.;
@@ -404,7 +409,7 @@ pub fn video_export(
     ui.add_space(10.);
 
     // don't show video export if armature has no animations
-    if armature.animations.len() == 0 {
+    if !cutscene.open && armature.animations.len() == 0 {
         ui.label(shared_ui.loc("export_modal.no_anims"));
         return;
     }
@@ -424,73 +429,92 @@ pub fn video_export(
         });
     });
 
-    // resolution (width & height)
-    ui.horizontal(|ui| {
-        ui.label(shared_ui.loc("export_modal.video.resolution"));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let x = shared_ui.sprite_size.x;
-            let (edited, value, _) = ui.float_input("sprite_size_x".into(), shared_ui, x, 1., None);
-            if edited {
-                shared_ui.sprite_size.x = value;
-            }
-            ui.label("x");
-            let y = shared_ui.sprite_size.y;
-            let (edited, value, _) = ui.float_input("sprite_size_y".into(), shared_ui, y, 1., None);
-            if edited {
-                shared_ui.sprite_size.y = value;
-            }
-        });
-    });
-
-    // background (clear) color
     let is_mp4 = shared_ui.exporting_video_type == crate::ExportVideoType::Mp4;
-    ui.add_enabled_ui(is_mp4, |ui| {
-        alt_hor(ui, config, true, |ui| {
-            ui.label(shared_ui.loc("export_modal.video.background_color"));
+
+    if cutscene.open {
+        ui.horizontal(|ui| {
+            ui.label("Reslution Quality:");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let real = &mut shared_ui.video_clear_bg;
-                let mut col: [u8; 3] = [real.r, real.g, real.b];
-                ui.color_edit_button_srgb(&mut col);
-                *real = crate::shared::Color::new(col[0], col[1], col[2], 255);
+                let x = shared_ui.scene_res_quality;
+                let (edited, value, _) =
+                    ui.float_input("scene_res_quality".into(), shared_ui, x, 1., None);
+                if edited {
+                    shared_ui.scene_res_quality = value;
+                }
+                let window = cutscene.cam().scale * shared_ui.scene_res_quality;
+                ui.label(format!("{}, {}", window.x, window.y));
             });
         });
-    });
-
-    // loop cycles
-    if !is_mp4 {
-        shared_ui.anim_cycles = 1;
-    }
-    ui.add_enabled_ui(is_mp4, |ui| {
+    } else {
+        // resolution (width & height)
         ui.horizontal(|ui| {
-            ui.label(shared_ui.loc("export_modal.video.cycles"));
+            ui.label(shared_ui.loc("export_modal.video.resolution"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let cycles = "anim_cycles".to_string();
+                let x = shared_ui.sprite_size.x;
                 let (edited, value, _) =
-                    ui.float_input(cycles, shared_ui, shared_ui.anim_cycles as f32, 1., None);
+                    ui.float_input("sprite_size_x".into(), shared_ui, x, 1., None);
                 if edited {
-                    shared_ui.anim_cycles = value as i32;
+                    shared_ui.sprite_size.x = value;
+                }
+                ui.label("x");
+                let y = shared_ui.sprite_size.y;
+                let (edited, value, _) =
+                    ui.float_input("sprite_size_y".into(), shared_ui, y, 1., None);
+                if edited {
+                    shared_ui.sprite_size.y = value;
                 }
             });
         });
-    });
 
-    basic_checkbox(
-        ui,
-        &shared_ui.loc("export_modal.video.global_bounds"),
-        &shared_ui.loc("export_modal.video.global_bounds_desc"),
-        &mut shared_ui.export_global_bounds,
-        config,
-        true,
-    );
+        // background (clear) color
+        ui.add_enabled_ui(is_mp4, |ui| {
+            alt_hor(ui, config, true, |ui| {
+                ui.label(shared_ui.loc("export_modal.video.background_color"));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let real = &mut shared_ui.video_clear_bg;
+                    let mut col: [u8; 3] = [real.r, real.g, real.b];
+                    ui.color_edit_button_srgb(&mut col);
+                    *real = crate::shared::Color::new(col[0], col[1], col[2], 255);
+                });
+            });
+        });
 
-    basic_checkbox(
-        ui,
-        &shared_ui.loc("export_modal.video.only_keyframes"),
-        &shared_ui.loc("export_modal.video.only_keyframes_desc"),
-        &mut shared_ui.export_only_keyframes,
-        config,
-        false,
-    );
+        // loop cycles
+        if !is_mp4 {
+            shared_ui.anim_cycles = 1;
+        }
+        ui.add_enabled_ui(is_mp4, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(shared_ui.loc("export_modal.video.cycles"));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let cycles = "anim_cycles".to_string();
+                    let (edited, value, _) =
+                        ui.float_input(cycles, shared_ui, shared_ui.anim_cycles as f32, 1., None);
+                    if edited {
+                        shared_ui.anim_cycles = value as i32;
+                    }
+                });
+            });
+        });
+
+        basic_checkbox(
+            ui,
+            &shared_ui.loc("export_modal.video.global_bounds"),
+            &shared_ui.loc("export_modal.video.global_bounds_desc"),
+            &mut shared_ui.export_global_bounds,
+            config,
+            true,
+        );
+
+        basic_checkbox(
+            ui,
+            &shared_ui.loc("export_modal.video.only_keyframes"),
+            &shared_ui.loc("export_modal.video.only_keyframes_desc"),
+            &mut shared_ui.export_only_keyframes,
+            config,
+            false,
+        );
+    }
 
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -525,14 +549,15 @@ pub fn video_export(
         );
 
         // download ffmpeg button (not needed for macos)
-        #[cfg(not(target_os = "macos"))]
-        {
+        if !cfg!(target_os = "macos") {
             download_ffmpeg_button(ui);
         }
     }
 
     ui.add_space(20.);
-    animations_list(ui, shared_ui, armature, _width, config);
+    if !cutscene.open {
+        animations_list(ui, shared_ui, armature, _width, config);
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
