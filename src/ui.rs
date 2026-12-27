@@ -264,7 +264,7 @@ pub fn draw(
         ));
     } else if !cutscene.stage {
         let camera = &tabs[shared_ui.sel_tab].camera;
-        style_once!(cutscene_panel::draw(
+        style_once!(cutscene_hiearchy_panel::draw(
             context, events, config, &cutscene, shared_ui, camera
         ));
     }

@@ -59,7 +59,7 @@ pub mod backwards_compat;
 pub mod bone_panel;
 pub mod cutscene_armature_panel;
 pub mod cutscene_camera_panel;
-pub mod cutscene_panel;
+pub mod cutscene_hiearchy_panel;
 pub mod cutscene_renderer;
 pub mod editor;
 pub mod export_modal;
