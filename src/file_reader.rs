@@ -34,14 +34,9 @@ pub fn read(
 ) {
     // load images as textures
     if let Some((images, names)) = read_image_loaders(shared) {
-        add_images_as_textures(
-            &mut shared.tabs[shared.ui.sel_tab],
-            &mut shared.events,
-            &images,
-            &names,
-            &backend_renderer.as_ref(),
-            Some(&context),
-        );
+        let tab = &mut shared.tabs[shared.ui.sel_tab];
+        let br = &backend_renderer.as_ref();
+        add_images_as_textures(tab, &mut shared.events, &images, &names, br, Some(&context));
 
         // clear file buffer
         *shared.ui.file_paths.lock().unwrap() = vec![];
@@ -153,15 +148,10 @@ pub fn add_images_as_textures(
 
         // add image as texture
         let dims = Vec2::new(images[i].width() as f32, images[i].height() as f32);
-        add_texture(
-            images[i].clone(),
-            tab.selections.style_id,
-            dims,
-            &names[i],
-            &mut tab.armature,
-            backend_renderer,
-            ctx,
-        );
+        let style_id = tab.selections.style_id;
+        let arm = &mut tab.armature;
+        let br = &backend_renderer;
+        add_texture(images[i].clone(), style_id, dims, &names[i], arm, br, ctx);
     }
 }
 
@@ -204,37 +194,30 @@ pub fn add_pending_textures(
     ctx: Option<&egui::Context>,
 ) {
     // get last texture of selected style (will be the atlas)
-    let style = shared
-        .sel_tab()
-        .armature
-        .sel_style(&shared.sel_tab().selections)
-        .unwrap();
+    let armature = &shared.sel_tab().armature;
+    let style = armature.sel_style(&shared.sel_tab().selections).unwrap();
     let textures = style.textures.last().unwrap().clone();
-    let image = shared
-        .sel_tab()
-        .armature
-        .tex_data(&textures)
-        .unwrap()
-        .image
-        .clone();
+    let tex_data = shared.sel_tab().armature.tex_data(&textures);
+    let image = tex_data.unwrap().image.clone();
 
     // now that we have the atlas, remove it from the list
     shared.sel_tab_mut().sel_style_mut().unwrap().textures.pop();
     shared.sel_tab_mut().armature.tex_data.pop();
 
     for tex in &shared.ui.pending_textures {
-        #[rustfmt::skip]
-        let crop = image.crop_imm(tex.offset.x as u32, tex.offset.y as u32, tex.size.x as u32, tex.size.y as u32);
+        let crop = image
+            .crop_imm(
+                tex.offset.x as u32,
+                tex.offset.y as u32,
+                tex.size.x as u32,
+                tex.size.y as u32,
+            )
+            .clone();
         let crop_size = Vec2::new(crop.width() as f32, crop.height() as f32);
-        add_texture(
-            crop.clone(),
-            shared.tabs[shared.ui.sel_tab].selections.style_id,
-            crop_size,
-            &tex.name,
-            &mut shared.tabs[shared.ui.sel_tab].armature,
-            backend_renderer,
-            ctx,
-        );
+        let style_id = shared.tabs[shared.ui.sel_tab].selections.style_id;
+        let armature = &mut shared.tabs[shared.ui.sel_tab].armature;
+        let br = &backend_renderer;
+        add_texture(crop, style_id, crop_size, &tex.name, armature, br, ctx);
     }
 
     shared.ui.pending_textures = vec![];
@@ -514,9 +497,8 @@ pub fn read_psd(
         let bones = &shared.psd_armature.bones;
         let effs = bones.iter().filter(|bone| bone.ik_family_id == ik_id);
         let mut pos = effs.clone().last().unwrap().pos;
-        let parents = shared
-            .psd_armature
-            .get_all_parents(false, effs.last().unwrap().id);
+        let psd_arm = &shared.psd_armature;
+        let parents = psd_arm.get_all_parents(false, effs.last().unwrap().id);
         for bone in parents {
             pos += bone.pos;
         }
@@ -620,12 +602,9 @@ pub fn create_texture(
 
     let mut ui_img = None;
     if ctx != None {
-        ui_img = Some(utils::add_texture_img(
-            &ctx.unwrap(),
-            img_buf,
-            Vec2::new(300., 300.),
-            &format!("{}_{}", dimensions.x, dimensions.y),
-        ));
+        let str = &format!("{}_{}", dimensions.x, dimensions.y);
+        let size = Vec2::new(300., 300.);
+        ui_img = Some(utils::add_texture_img(&ctx.unwrap(), img_buf, size, str));
     }
 
     (bind_group, ui_img)
@@ -723,7 +702,7 @@ pub fn import_file(
                 shared.cutscene.sel_arm_idx = -1;
                 shared.cutscene.open = true
             }
-            Err(e) => println!("{}", e),
+            Err(e) => shared.events.open_modal_raw(&e.to_string(), false),
         },
         "skf" | "skfe" | "skf~" => {
             match utils::import(cursor, shared, backend_renderer, *context, &filepath) {
@@ -739,6 +718,13 @@ pub fn load_cutscene(cursor: Cursor<Vec<u8>>, shared: &mut Shared) -> std::io::R
     let mut zip = zip::ZipArchive::new(cursor)?;
     let armature_file = zip.by_name("cutscene.json")?;
     shared.cutscene = serde_json::from_reader(armature_file)?;
+
+    // populate bone_id in keyframes
+    for kf in &mut shared.cutscene.animation.keyframes {
+        let arms = &shared.cutscene.armatures;
+        kf.bone_id = arms.iter().position(|a| a.name == kf.bone_name).unwrap() as i32;
+    }
+
     Ok(())
 }
 

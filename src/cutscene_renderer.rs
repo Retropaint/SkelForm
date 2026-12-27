@@ -185,16 +185,17 @@ pub fn render_stage(
 
         rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
         let buf = &renderer.ring_buffer;
-        let scale = cam.anim_scale / 2. / cam.anim_zoom;
+        let scale = cam.anim_scale / cam.anim_zoom / 2.;
         let indices = &mut vec![];
         let mut verts = vec![];
 
         if cutscene.black_bars {
-            let edge = window.x * (window.x / window.y) / cam.anim_zoom;
-            let lb = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
-            verts.extend_from_slice(&draw_black_bar(lb.0, lb.1, &bb_cam, indices));
-            let rb = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
-            verts.extend_from_slice(&draw_black_bar(rb.0, rb.1, &bb_cam, indices));
+            let aspect_ratio = window.x / window.y;
+            let edge = window.x * aspect_ratio / cam.anim_zoom;
+            let left = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
+            verts.extend_from_slice(&draw_black_bar(left.0, left.1, &bb_cam, indices));
+            let right = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
+            verts.extend_from_slice(&draw_black_bar(right.0, right.1, &bb_cam, indices));
         } else {
             macro_rules! vert {
                 ($p1:expr, $p2:expr) => {

@@ -1639,6 +1639,10 @@ impl Armature {
     pub fn get_animated_bones(&self, anim_idx: usize, anim_frame: i32) -> Vec<Bone> {
         let mut bones = self.bones.clone();
 
+        if self.animations.get(anim_idx) == None {
+            return bones;
+        }
+
         // ignore if this animation has no keyframes
         let kf_len = self.animations[anim_idx].keyframes.len();
         if kf_len == 0 {
@@ -3414,6 +3418,7 @@ impl ArmatureTab {
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq, Clone)]
+#[serde(default)]
 pub struct CutsceneArmature {
     pub id: i32,
     pub name: String,
@@ -3466,13 +3471,6 @@ impl AnimListElement for CutsceneArmature {
     fn is_bone() -> bool {
         true
     }
-}
-
-#[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
-pub struct CutsceneCamera {
-    pub pos: Vec2,
-    pub size: Vec2,
-    pub zoom: f32,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
@@ -3571,9 +3569,11 @@ impl Cutscene {
                 let init_frame =
                     kfs[utils::get_prev_frame(frame, kfs, arm.id, &AE::PlayingAnim)].frame;
                 let playing_frame = frame - init_frame as i32;
-                let tab_arm = &tabs[arm.arm_idx as usize].armature;
-                arm.animated_bones =
-                    tab_arm.get_animated_bones(arm.anim_playing_anim as usize, playing_frame);
+                if let Some(tab) = tabs.get(arm.arm_idx as usize) {
+                    let tab_arm = &tab.armature;
+                    arm.animated_bones =
+                        tab_arm.get_animated_bones(arm.anim_playing_anim as usize, playing_frame);
+                }
             }
         }
         self.animation.check_reset_elapsed();
