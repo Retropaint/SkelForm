@@ -24,7 +24,8 @@ pub fn draw<T: AnimListElement>(
 ) {
     let panel_id = "Keyframe";
     let panel = egui::TopBottomPanel::bottom(panel_id)
-        .min_height(150.)
+        .min_height(125.)
+        .default_height(150.)
         .resizable(true);
     ui::draw_resizable_panel(
         panel_id,
