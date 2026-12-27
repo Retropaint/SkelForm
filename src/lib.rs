@@ -884,7 +884,7 @@ impl BackendRenderer {
             &mut shared.tabs,
             &mut shared.cutscene,
         );
-        self.check_export(shared);
+        self.check_export(shared).unwrap();
 
         // import dropped files.
         // this uses file_elapsed since winit does not buffer multiple dropped files.

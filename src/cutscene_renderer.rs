@@ -118,8 +118,6 @@ pub fn draw_black_bar(
     bottom_right: Vec2,
     camera: &Camera,
     indices: &mut Vec<u32>,
-    buffer: &RenderBuffer,
-    queue: &Queue,
 ) -> Vec<Vertex> {
     renderer::add_offseted_indices(&mut vec![0, 1, 2, 1, 2, 3], indices);
 
@@ -194,9 +192,9 @@ pub fn render_stage(
         if cutscene.black_bars {
             let edge = window.x * (window.x / window.y) / cam.anim_zoom;
             let lb = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
-            verts.extend_from_slice(&draw_black_bar(lb.0, lb.1, &bb_cam, indices, &buf, queue));
+            verts.extend_from_slice(&draw_black_bar(lb.0, lb.1, &bb_cam, indices));
             let rb = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
-            verts.extend_from_slice(&draw_black_bar(rb.0, rb.1, &bb_cam, indices, &buf, queue));
+            verts.extend_from_slice(&draw_black_bar(rb.0, rb.1, &bb_cam, indices));
         } else {
             macro_rules! vert {
                 ($p1:expr, $p2:expr) => {
