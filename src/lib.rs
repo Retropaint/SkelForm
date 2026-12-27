@@ -182,14 +182,11 @@ impl ApplicationHandler for App {
             }
 
             let viewport_id = gui_context.viewport_id();
-            let gui_state = egui_winit::State::new(
-                gui_context,
-                viewport_id,
-                &window_handle,
-                Some(window_handle.scale_factor() as f32),
-                Some(Theme::Dark),
-                None,
-            );
+            let factor = Some(window_handle.scale_factor() as f32);
+            let theme = Some(Theme::Dark);
+            let handle = &window_handle;
+            let gui_state =
+                egui_winit::State::new(gui_context, viewport_id, handle, factor, theme, None);
 
             #[cfg(not(target_arch = "wasm32"))]
             let (width, height) = (
@@ -450,12 +447,8 @@ impl ApplicationHandler for App {
                 for tab in &mut self.shared.tabs {
                     tab.camera.window = Vec2::new(size.width as f32, size.height as f32);
                 }
-                renderer.render_frame(
-                    screen_descriptor,
-                    paint_jobs,
-                    textures_delta,
-                    &mut self.shared,
-                );
+                let shared = &mut self.shared;
+                renderer.render_frame(screen_descriptor, paint_jobs, textures_delta, shared);
 
                 #[cfg(target_arch = "wasm32")]
                 {
@@ -503,17 +496,12 @@ impl ApplicationHandler for App {
                     } else if shared.events.events[0] == Events::TrimTexture {
                         for i in 0..shared.sel_tab().selections.tex_ids.len() {
                             // get texture data of this selected texture
-                            let style = shared
-                                .sel_tab()
-                                .armature
-                                .sel_style(&shared.sel_tab().selections)
-                                .unwrap();
+                            let armature = &shared.tabs[shared.ui.sel_tab].armature;
+                            let style = armature.sel_style(&shared.sel_tab().selections).unwrap();
                             let id = shared.sel_tab().selections.tex_ids[i] as usize;
                             let texture = style.textures[id].clone();
-                            let tex_data = &mut shared.tabs[shared.ui.sel_tab]
-                                .armature
-                                .tex_data_mut(&texture)
-                                .unwrap();
+                            let armature = &mut shared.tabs[shared.ui.sel_tab].armature;
+                            let tex_data = armature.tex_data_mut(&texture).unwrap();
 
                             // trim transparent edges off
                             let img = file_reader::trim_transparent(&tex_data.image);
@@ -560,11 +548,8 @@ impl ApplicationHandler for App {
             let pressing_q = event.id() == self.shared.input.mod_q.unwrap().id() && pressed;
             let single_armature = self.shared.tabs.len() == 1;
             if ((pressing_w && single_armature) || pressing_q) && self.shared.ui.can_quit {
-                utils::attempt_exit(
-                    &self.shared.tabs[self.shared.ui.sel_tab].undo_states,
-                    &self.shared.config,
-                    &mut self.shared.ui,
-                );
+                let undo_states = &self.shared.tabs[self.shared.ui.sel_tab].undo_states;
+                utils::attempt_exit(undo_states, &self.shared.config, &mut self.shared.ui);
             } else if !single_armature && pressing_w {
                 let undo_states = &self.shared.tabs[self.shared.ui.sel_tab].undo_states;
                 if undo_states.unsaved_undo_actions != undo_states.undo_actions.len() {
@@ -1175,7 +1160,7 @@ impl BackendRenderer {
         shared_ui.export_style_id = usize::MAX;
     }
 
-    fn check_export(&self, shared: &mut shared::Shared) {
+    fn check_export(&self, shared: &mut shared::Shared) -> Result<()> {
         // if the spritesheet timer has initiaed, wait a little for all buffers to complete before saving them
         let elapsed = &mut shared.ui.spritesheet_elapsed;
         let duration_in_millis = 250;
@@ -1191,14 +1176,13 @@ impl BackendRenderer {
 
         if *elapsed != None && elapsed.unwrap().elapsed().as_millis() > duration_in_millis {
             if shared.cutscene.open {
-                self.skf_pack_cutscene_video(&shared.cutscene, &mut shared.ui, &mut shared.events)
-                    .unwrap();
+                let cutscene = &shared.cutscene;
+                self.skf_pack_cutscene_video(cutscene, &mut shared.ui, &mut shared.events)?;
             } else {
                 let sel_tab = shared.ui.sel_tab;
                 if shared.ui.exporting_video_type != ExportVideoType::None {
                     let armature = &shared.tabs[sel_tab].armature;
-                    self.skf_pack_videos(armature, &mut shared.ui, &mut shared.events)
-                        .unwrap();
+                    self.skf_pack_videos(armature, &mut shared.ui, &mut shared.events)?;
                 } else {
                     self.skf_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
                 }
@@ -1208,6 +1192,8 @@ impl BackendRenderer {
             shared.ui.modal = false;
             *shared.ui.mapped_frames.lock().unwrap() = 0;
         }
+
+        Ok(())
     }
 
     fn skf_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) {
@@ -1315,16 +1301,17 @@ impl BackendRenderer {
             }
 
             // encode and export videos via ffmpeg
-            let custom_error = if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
-                Self::encode_video(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin)
+            if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
+                match Self::encode_video(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin) {
+                    Err(e) => events.open_modal_raw(&e.to_string(), false),
+                    _ => {}
+                };
             } else {
-                Self::encode_gif(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin)
+                match Self::encode_gif(bufs[buf_idx].clone(), fps, size, _path_str, &ffmpeg_bin) {
+                    Err(e) => events.open_modal_raw(&e.to_string(), false),
+                    _ => {}
+                };
             };
-
-            // show ffmpeg error, if there's any
-            if custom_error != "" {
-                events.open_modal_raw(&custom_error, false);
-            }
 
             buf_idx += 1;
         }
@@ -1343,10 +1330,6 @@ impl BackendRenderer {
             path = PathBuf::new()
         } else {
             path = shared_ui.file_paths.lock().unwrap()[0].clone();
-            if std::fs::exists(&path)? {
-                std::fs::remove_dir_all(&path)?;
-            }
-            std::fs::create_dir(&path)?;
         }
 
         let ffmpeg_bin = if shared_ui.use_system_ffmpeg {
@@ -1362,9 +1345,7 @@ impl BackendRenderer {
         //let size = shared_ui.sprite_size;
         let size = cutscene.cam().scale;
 
-        let mut base = path.clone();
-        base = base.join(cutscene.animation.name.clone());
-        let mut _path_str = &base.to_str().unwrap().to_string();
+        let mut _path_str = &path.to_str().unwrap().to_string();
         let fps = cutscene.animation.fps;
         #[cfg(target_arch = "wasm32")]
         {
@@ -1372,16 +1353,17 @@ impl BackendRenderer {
         }
 
         // encode and export videos via ffmpeg
-        let custom_error = if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
-            Self::encode_video(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin)
+        if shared_ui.exporting_video_type == ExportVideoType::Mp4 {
+            match Self::encode_video(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin) {
+                Err(e) => events.open_modal_raw(&e.to_string(), false),
+                _ => {}
+            };
         } else {
-            Self::encode_gif(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin)
+            match Self::encode_gif(bufs[0].clone(), fps, size, _path_str, &ffmpeg_bin) {
+                Err(e) => events.open_modal_raw(&e.to_string(), false),
+                _ => {}
+            };
         };
-
-        // show ffmpeg error, if there's any
-        if custom_error != "" {
-            events.open_modal_raw(&custom_error, false);
-        }
 
         Ok(())
     }
@@ -1862,7 +1844,7 @@ impl BackendRenderer {
         window: Vec2,
         path: &String,
         _ffmpeg_bin: &String,
-    ) -> String {
+    ) -> Result<()> {
         #[cfg(not(target_arch = "wasm32"))]
         {
             #[rustfmt::skip]
@@ -1874,23 +1856,17 @@ impl BackendRenderer {
                     "-pix_fmt", "yuv420p",
                     &format!("{}.mp4", path.to_string())])
                 .stdin(Stdio::piped())
-                .spawn();
-
-            if let Err(e) = child {
-                return format!("spawn ffmpeg: {}", e.to_string());
-            }
+                .spawn()?;
 
             // process video frames
-            let stdin = child.as_mut().unwrap().stdin.as_mut().unwrap();
+            let stdin = child.stdin.as_mut().unwrap();
             for frame in &rendered_frames {
                 let rgb = image::load_from_memory(&frame).unwrap();
-                if let Err(e) = stdin.write_all(&rgb.to_rgba8()) {
-                    return format!("stdin: {}", e.to_string());
-                }
+                stdin.write_all(&rgb.to_rgba8())?;
             }
 
-            drop(child.as_mut().unwrap().stdin.take());
-            child.as_mut().unwrap().wait().unwrap();
+            drop(child.stdin.take());
+            child.wait().unwrap();
         }
 
         #[cfg(target_arch = "wasm32")]
@@ -1908,7 +1884,7 @@ impl BackendRenderer {
             downloadMp4(raw_video, window.x, window.y, split.last().unwrap(), fps);
         }
 
-        "".to_string()
+        Ok(())
     }
 
     fn encode_gif(
@@ -1917,7 +1893,7 @@ impl BackendRenderer {
         window: Vec2,
         path: &String,
         _ffmpeg_bin: &String,
-    ) -> String {
+    ) -> Result<()> {
         #[cfg(target_arch = "wasm32")]
         {
             let split: Vec<&str> = path.split('/').collect();
@@ -1941,25 +1917,19 @@ impl BackendRenderer {
             ])
             .stdin(Stdio::piped())
             .stderr(Stdio::inherit())
-            .spawn();
+            .spawn()?;
 
-            if let Err(e) = child {
-                return format!("spawn ffmpeg: {}", e.to_string());
-            }
-
-            let stdin = child.as_mut().unwrap().stdin.as_mut().unwrap();
+            let stdin = child.stdin.as_mut().unwrap();
             for frame in &rendered_frames {
                 let rgb = image::load_from_memory(&frame).unwrap();
-                if let Err(e) = stdin.write_all(&rgb.to_rgba8()) {
-                    return "stdin: ".to_string() + &e.to_string();
-                }
+                stdin.write_all(&rgb.to_rgba8())?;
             }
 
-            child.as_mut().unwrap().wait().unwrap();
+            child.wait().unwrap();
             let _ = std::fs::remove_file("palette.png");
         }
 
-        "".to_string()
+        Ok(())
     }
 }
 
