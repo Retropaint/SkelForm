@@ -40,6 +40,11 @@ pub fn render(
     }
 
     if input.left_down && !input.mouse_pressed_on_ui {
+        if !renderer.editing_bone {
+            events.save_edited_scene_arm();
+            renderer.editing_bone = true;
+        }
+
         let vel = renderer::mouse_vel(&input, &camera) * camera.zoom;
         let frame = cutscene.sel_anim_frame;
         type AE = AnimElement;
@@ -52,6 +57,8 @@ pub fn render(
             events.edit_scene_arm(arm.id, &AE::PositionX, arm.anim_pos.x - vel.x, &"", frame);
             events.edit_scene_arm(arm.id, &AE::PositionY, arm.anim_pos.y - vel.y, &"", frame);
         }
+    } else {
+        renderer.editing_bone = false;
     }
 }
 

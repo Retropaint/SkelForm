@@ -1726,6 +1726,13 @@ pub fn simple_event(
         Events::ToggleCutsceneBlackBars => {
             cutscene.black_bars = value == 1.;
         }
+        Events::SaveEditedSceneArm => {
+            if cutscene.animating && cutscene.sel_anim_frame != -1 {
+                cutscene.undo_states.new_undo_anim(&cutscene.animation);
+            } else {
+                cutscene.new_undo_scene_arms();
+            }
+        }
         _ => {}
     }
 }
@@ -1995,7 +2002,7 @@ pub fn cutscene_undo_redo(undo: bool, cutscene: &mut Cutscene) {
     let mut new_action = action.clone();
 
     match &action.action {
-        ActionType::SceneArm => {
+        ActionType::SceneArms => {
             new_action.scene_arms = cutscene.armatures.clone();
             cutscene.armatures = action.scene_arms.clone();
         }

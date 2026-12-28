@@ -41,6 +41,7 @@ pub fn draw(
                 ui.float_input("scenearmY".to_string(), shared_ui, pos.y, 1., None);
             ui.label("Y:");
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(arm_id, &AnimElement::PositionY, value, "", frame);
             }
 
@@ -49,6 +50,7 @@ pub fn draw(
                 ui.float_input("scenearmX".to_string(), shared_ui, pos.x, 1., None);
             ui.label("X:");
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(arm_id, &AnimElement::PositionX, value, "", frame);
             }
         });
@@ -66,6 +68,7 @@ pub fn draw(
                     let button = ui.selectable_value(&mut value, filename.clone(), &filename);
                     if button.clicked() {
                         let af = &AnimElement::ArmFilename;
+                        events.save_edited_scene_arm();
                         events.edit_scene_arm(arm_id, af, 0., &value, frame);
                     };
                 }
@@ -96,6 +99,7 @@ pub fn draw(
                             ui.selectable_value(&mut value, a as i32, &tab_arm.animations[a].name);
                         if button.clicked() {
                             let pa = &AnimElement::PlayingAnim;
+                            events.save_edited_scene_arm();
                             events.edit_scene_arm(arm_id, pa, value as f32, "", frame);
                         };
                     }

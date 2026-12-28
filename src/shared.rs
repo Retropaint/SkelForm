@@ -2398,6 +2398,7 @@ pub enum ActionType {
     Textures,
     Armature,
     SceneArm,
+    SceneArms,
 }
 enum_string!(ActionType);
 
@@ -2807,6 +2808,7 @@ pub enum Events {
     EditCutsceneClearColor,
     ToggleCutsceneBoundaries,
     ToggleCutsceneBlackBars,
+    SaveEditedSceneArm,
 }
 
 enum_string!(Events);
@@ -2877,6 +2879,7 @@ impl EventState {
     generic_event!(select_all_textured_bones, Events::SelectAllTexturedBones);
     generic_event!(select_all_bones, Events::SelectAllBones);
     generic_event!(import_cutscene, Events::ImportCutscene);
+    generic_event!(save_edited_scene_arm, Events::SaveEditedSceneArm);
     event_with_value!(select_anim, Events::SelectAnim, anim_id, usize);
     event_with_value!(select_style, Events::SelectStyle, style_id, i32);
     event_with_value!(delete_bone, Events::DeleteBone, bone_id, usize);
@@ -3679,7 +3682,13 @@ impl Cutscene {
         }
     }
 
-    pub fn new_undo_scene_arm(&mut self) {}
+    pub fn new_undo_scene_arms(&mut self) {
+        self.undo_states.undo_actions.push(Action {
+            action: ActionType::SceneArms,
+            scene_arms: self.armatures.clone(),
+            ..Default::default()
+        });
+    }
 }
 
 #[derive(Default)]

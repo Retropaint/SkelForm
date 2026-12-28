@@ -24,6 +24,7 @@ pub fn draw(
             let (edited, value, _) = ui.float_input("posX".to_string(), shared_ui, pos.y, 1., None);
             ui.label("Y:");
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(0, &AnimElement::PositionY, value, "", frame);
             }
 
@@ -31,6 +32,7 @@ pub fn draw(
             let (edited, value, _) = ui.float_input("posY".to_string(), shared_ui, pos.x, 1., None);
             ui.label("X:");
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(0, &AnimElement::PositionX, value, "", frame);
             }
         });
@@ -47,6 +49,7 @@ pub fn draw(
                 ui.float_input("sizeY".to_string(), shared_ui, size.y, 1., None);
             ui.label("Y:");
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(0, &AnimElement::ScaleY, value, "", frame);
             }
 
@@ -55,6 +58,7 @@ pub fn draw(
                 ui.float_input("sizeX".to_string(), shared_ui, size.x, 1., None);
             ui.label("X:");
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(0, &AnimElement::ScaleX, value, "", frame);
             }
         });
@@ -69,6 +73,7 @@ pub fn draw(
             // position Y
             let (edited, value, _) = ui.float_input("zoom".to_string(), shared_ui, zoom, 1., None);
             if edited {
+                events.save_edited_scene_arm();
                 events.edit_scene_arm(0, &AnimElement::Zindex, value, "", frame);
             }
         });
