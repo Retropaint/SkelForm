@@ -595,16 +595,24 @@ pub fn simple_event(
         Events::EditModeScale => edit_mode.current = EditModes::Scale,
         Events::UnselectAll => unselect_all(&mut tabs[ui.sel_tab].selections, edit_mode, ui),
         Events::Undo => {
-            undo_redo(true, &mut tabs[ui.sel_tab]);
+            if cutscene.open {
+                cutscene_undo_redo(true, cutscene);
+            } else {
+                undo_redo(true, &mut tabs[ui.sel_tab]);
+                let armature = &tabs[ui.sel_tab].armature;
+                ui.warnings = check_warnings(armature);
+            }
             ui.changed_window_name = false;
-            let armature = &tabs[ui.sel_tab].armature;
-            ui.warnings = check_warnings(armature);
         }
         Events::Redo => {
-            undo_redo(false, &mut tabs[ui.sel_tab]);
+            if cutscene.open {
+                cutscene_undo_redo(false, cutscene);
+            } else {
+                undo_redo(false, &mut tabs[ui.sel_tab]);
+                let armature = &tabs[ui.sel_tab].armature;
+                ui.warnings = check_warnings(armature);
+            }
             ui.changed_window_name = false;
-            let armature = &tabs[ui.sel_tab].armature;
-            ui.warnings = check_warnings(armature);
         }
         Events::ResetConfig => {
             if let Ok(data) = serde_json::from_str(&utils::config_str()) {
@@ -1907,18 +1915,11 @@ fn unselect_all(selections: &mut SelectionState, edit_mode: &mut EditMode, ui: &
 }
 
 pub fn undo_redo(undo: bool, tab: &mut ArmatureTab) {
-    let action: Action;
-    if undo {
-        if tab.undo_states.undo_actions.last() == None {
-            return;
-        }
-        action = tab.undo_states.undo_actions.last().unwrap().clone();
-    } else {
-        if tab.undo_states.redo_actions.last() == None {
-            return;
-        }
-        action = tab.undo_states.redo_actions.last().unwrap().clone();
+    let action = tab.undo_states.get_last_action(undo);
+    if action == None {
+        return;
     }
+    let action = action.unwrap();
 
     // store the state prior to undoing/redoing the action,
     // to add to the opposite stack later
@@ -1973,34 +1974,45 @@ pub fn undo_redo(undo: bool, tab: &mut ArmatureTab) {
         _ => {}
     }
 
-    // add action(s) to opposing stack
-    tab.undo_states.temp_actions.push(new_action);
-    if undo {
-        tab.undo_states.undo_actions.pop();
-        if !action.continued {
-            // reverse list to restore order of actions
-            tab.undo_states.temp_actions.reverse();
-            let temp_actions = &mut tab.undo_states.temp_actions;
-            tab.undo_states.redo_actions.append(temp_actions);
-            tab.undo_states.temp_actions = vec![];
-        }
-    } else {
-        tab.undo_states.redo_actions.pop();
-        if !action.continued {
-            // ditto
-            tab.undo_states.temp_actions.reverse();
-            let temp_actions = &mut tab.undo_states.temp_actions;
-            tab.undo_states.undo_actions.append(temp_actions);
-            tab.undo_states.temp_actions = vec![];
-        }
-    }
-
-    tab.undo_states.prev_undo_actions = tab.undo_states.undo_actions.len();
-    tab.undo_states.unsaved_undo_actions = tab.undo_states.undo_actions.len();
+    tab.undo_states
+        .add_to_other_stack(undo, &action, new_action);
 
     // actions tagged with `continue` are part of an action chain
     if action.continued {
         undo_redo(undo, tab);
+    }
+}
+
+pub fn cutscene_undo_redo(undo: bool, cutscene: &mut Cutscene) {
+    let action = cutscene.undo_states.get_last_action(undo);
+    if action == None {
+        return;
+    }
+    let action = action.unwrap();
+
+    // store the state prior to undoing/redoing the action,
+    // to add to the opposite stack later
+    let mut new_action = action.clone();
+
+    match &action.action {
+        ActionType::SceneArm => {
+            new_action.scene_arms = cutscene.armatures.clone();
+            cutscene.armatures = action.scene_arms.clone();
+        }
+        ActionType::Animation => {
+            new_action.animations = vec![cutscene.animation.clone()];
+            cutscene.animation = action.animations[0].clone();
+        }
+        _ => {}
+    }
+
+    cutscene
+        .undo_states
+        .add_to_other_stack(undo, &action, new_action);
+
+    // actions tagged with `continue` are part of an action chain
+    if action.continued {
+        cutscene_undo_redo(undo, cutscene);
     }
 }
 

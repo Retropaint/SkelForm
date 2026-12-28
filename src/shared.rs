@@ -2397,6 +2397,7 @@ pub enum ActionType {
     Texture,
     Textures,
     Armature,
+    SceneArm,
 }
 enum_string!(ActionType);
 
@@ -2408,6 +2409,7 @@ pub struct Action {
     pub styles: Vec<Style>,
     pub armatures: Vec<Armature>,
     pub tex_data: Vec<TextureData>,
+    pub scene_arms: Vec<CutsceneArmature>,
     pub continued: bool,
 }
 enum_string!(AnimElement);
@@ -2530,6 +2532,41 @@ impl UndoStates {
             animations: vec![anim.clone()],
             ..Default::default()
         });
+    }
+
+    pub fn get_last_action(&self, undo: bool) -> Option<Action> {
+        if undo {
+            return self.undo_actions.last().cloned();
+        } else {
+            return self.redo_actions.last().cloned();
+        }
+        None
+    }
+
+    pub fn add_to_other_stack(&mut self, undo: bool, action: &Action, new_action: Action) {
+        self.temp_actions.push(new_action);
+        if undo {
+            self.undo_actions.pop();
+            if !action.continued {
+                // reverse list to restore order of actions
+                self.temp_actions.reverse();
+                let temp_actions = &mut self.temp_actions;
+                self.redo_actions.append(temp_actions);
+                self.temp_actions = vec![];
+            }
+        } else {
+            self.redo_actions.pop();
+            if !action.continued {
+                // ditto
+                self.temp_actions.reverse();
+                let temp_actions = &mut self.temp_actions;
+                self.undo_actions.append(temp_actions);
+                self.temp_actions = vec![];
+            }
+        }
+
+        self.prev_undo_actions = self.undo_actions.len();
+        self.unsaved_undo_actions = self.undo_actions.len();
     }
 }
 
@@ -3641,6 +3678,8 @@ impl Cutscene {
             }
         }
     }
+
+    pub fn new_undo_scene_arm(&mut self) {}
 }
 
 #[derive(Default)]
