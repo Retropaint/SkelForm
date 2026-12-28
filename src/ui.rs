@@ -625,6 +625,7 @@ pub fn process_inputs(
     edit_mode: &mut EditMode,
     events: &mut EventState,
     tab: &mut ArmatureTab,
+    cutscene: &Cutscene,
 ) {
     shared_ui.last_pressed = None;
 
@@ -635,7 +636,9 @@ pub fn process_inputs(
             let arm = &mut tab.armature;
             let sel = &mut tab.selections;
             let cam = &tab.camera;
-            kb_inputs(i, shared_ui, events, config, sel, edit_mode, arm, cam);
+            kb_inputs(
+                i, shared_ui, events, config, sel, edit_mode, arm, cam, cutscene,
+            );
         }
         shared_ui.last_pressed = i.keys_down.iter().last().copied();
 
@@ -776,6 +779,7 @@ pub fn kb_inputs(
     edit_mode: &EditMode,
     #[allow(unused_variables)] armature: &Armature,
     #[allow(unused_variables)] camera: &Camera,
+    cutscene: &Cutscene,
 ) {
     mouse_button_as_key(input, egui::PointerButton::Primary, egui::Key::F31);
     mouse_button_as_key(input, egui::PointerButton::Secondary, egui::Key::F32);
@@ -933,53 +937,55 @@ pub fn kb_inputs(
         events.toggle_edit_modifying(0);
     }
 
-    if input.consume_shortcut(&config.keys.next_bone) && armature.bones.len() > 0 {
-        let mut idx;
-        if selections.bone_ids.len() == 0 {
-            idx = armature.bones.len() - 1;
-        } else {
-            let bones = &armature.bones;
-            let sel_bone_id = selections.sel_bone();
-            let pos = bones.iter().position(|b| b.id == sel_bone_id).unwrap();
-            idx = if pos == 0 {
-                armature.bones.len() - 1
+    if !cutscene.open {
+        if input.consume_shortcut(&config.keys.next_bone) && armature.bones.len() > 0 {
+            let mut idx;
+            if selections.bone_ids.len() == 0 {
+                idx = armature.bones.len() - 1;
             } else {
-                pos - 1
-            };
-        }
-        while armature.is_bone_folded(armature.bones[idx].id) {
-            idx = idx.overflowing_sub(1).0;
-            if idx == usize::MAX {
-                break;
+                let bones = &armature.bones;
+                let sel_bone_id = selections.sel_bone();
+                let pos = bones.iter().position(|b| b.id == sel_bone_id).unwrap();
+                idx = if pos == 0 {
+                    armature.bones.len() - 1
+                } else {
+                    pos - 1
+                };
             }
+            while armature.is_bone_folded(armature.bones[idx].id) {
+                idx = idx.overflowing_sub(1).0;
+                if idx == usize::MAX {
+                    break;
+                }
+            }
+            events.select_bone(armature.bones[idx].id, false);
         }
-        events.select_bone(armature.bones[idx].id, false);
-    }
 
-    if input.consume_shortcut(&config.keys.prev_bone) && armature.bones.len() > 0 {
-        let mut idx;
-        if selections.bone_ids.len() == 0 {
-            idx = 0;
-        } else {
-            let id = selections.sel_bone();
-            let pos = armature.bones.iter().position(|b| b.id == id).unwrap();
-            let is_last = pos == armature.bones.len() - 1;
-            idx = if is_last { 0 } else { pos + 1 };
-        }
-        while armature.is_bone_folded(armature.bones[idx].id) {
-            idx += 1;
-            if idx > armature.bones.len() - 1 {
+        if input.consume_shortcut(&config.keys.prev_bone) && armature.bones.len() > 0 {
+            let mut idx;
+            if selections.bone_ids.len() == 0 {
                 idx = 0;
-                break;
+            } else {
+                let id = selections.sel_bone();
+                let pos = armature.bones.iter().position(|b| b.id == id).unwrap();
+                let is_last = pos == armature.bones.len() - 1;
+                idx = if is_last { 0 } else { pos + 1 };
             }
+            while armature.is_bone_folded(armature.bones[idx].id) {
+                idx += 1;
+                if idx > armature.bones.len() - 1 {
+                    idx = 0;
+                    break;
+                }
+            }
+            events.select_bone(armature.bones[idx].id, false);
         }
-        events.select_bone(armature.bones[idx].id, false);
-    }
 
-    if input.consume_shortcut(&config.keys.toggle_bone_fold) {
-        let bone = &armature.sel_bone(selections);
-        if *bone != None {
-            events.toggle_bone_folded(selections.sel_bone(), !bone.unwrap().folded);
+        if input.consume_shortcut(&config.keys.toggle_bone_fold) {
+            let bone = &armature.sel_bone(selections);
+            if *bone != None {
+                events.toggle_bone_folded(selections.sel_bone(), !bone.unwrap().folded);
+            }
         }
     }
 
@@ -1413,6 +1419,9 @@ fn top_panel(
 
             // warnings
             ui.horizontal(|ui| {
+                if cutscene.open {
+                    return;
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if shared_ui.warnings.len() == 0 {
                         return;
@@ -1497,7 +1506,7 @@ fn top_panel(
                             ui.add_space(10.);
                         });
                     });
-                })
+                });
             })
         });
 

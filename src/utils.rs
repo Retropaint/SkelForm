@@ -1805,7 +1805,7 @@ pub fn render_scene_arm(
         }
     }
     renderer::construction(&mut new_arm.bones);
-    let sel = &tab.selections;
+    let sel = &SelectionState::default();
     let armature = &tab.armature;
     let tint = TintColor::new(1., 1., 1., opacity);
     renderer::setup_world_verts(&mut new_arm, armature, &camera, &config, sel, &vec![], tint);

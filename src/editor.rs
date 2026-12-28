@@ -1245,6 +1245,11 @@ pub fn simple_event(
         }
         Events::OpenExportModal => {
             ui.export_modal = true;
+            ui.settings_state = if cutscene.open {
+                SettingsState::Keyboard
+            } else {
+                SettingsState::Editing
+            };
 
             // default to MP4
             if ui.exporting_video_type == ExportVideoType::None {

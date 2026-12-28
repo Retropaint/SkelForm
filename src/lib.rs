@@ -404,7 +404,7 @@ impl ApplicationHandler for App {
                 #[rustfmt::skip]
                 ui::process_inputs(
                     gui_state.egui_ctx(), &mut s.input, &mut s.ui, &s.config,
-                    &mut s.edit_mode, &mut s.events, &mut s.tabs[sel_tab]
+                    &mut s.edit_mode, &mut s.events, &mut s.tabs[sel_tab], &s.cutscene
                 );
 
                 // ui logic handled in ui.rs

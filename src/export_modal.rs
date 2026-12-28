@@ -73,8 +73,8 @@ pub fn draw(
 
                     let h = &mut is_hovered;
                     type SS = SettingsState;
-                    settings_button(str_armature, SS::Ui, ui, shared_ui, &config, width, h);
                     if !cutscene.open {
+                        settings_button(str_armature, SS::Ui, ui, shared_ui, &config, width, h);
                         settings_button(str_image, SS::Editing, ui, shared_ui, &config, width, h);
                     }
                     if settings_button(str_video, SS::Keyboard, ui, shared_ui, &config, width, h)

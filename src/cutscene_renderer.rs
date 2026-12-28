@@ -113,18 +113,18 @@ pub fn add_line_vert(
     renderer::add_offseted_indices(&mut indices, line_indices);
 }
 
-pub fn draw_black_bar(
+pub fn draw_rect(
     top_left: Vec2,
     bottom_right: Vec2,
+    color: Color,
     camera: &Camera,
     indices: &mut Vec<u32>,
 ) -> Vec<Vertex> {
     renderer::add_offseted_indices(&mut vec![0, 1, 2, 1, 2, 3], indices);
 
-    let col = Some(Color::new(0, 0, 0, 255));
     macro_rules! vert {
         ($pos:expr) => {
-            renderer::vert(Some($pos), col, Some(Vec2::new(0., 0.)))
+            renderer::vert(Some($pos), Some(color), Some(Vec2::new(0., 0.)))
         };
     }
 
@@ -193,9 +193,10 @@ pub fn render_stage(
             let aspect_ratio = window.x / window.y;
             let edge = window.x * aspect_ratio / cam.anim_zoom;
             let left = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
-            verts.extend_from_slice(&draw_black_bar(left.0, left.1, &bb_cam, indices));
+            let black = Color::new(0, 0, 0, 255);
+            verts.extend_from_slice(&draw_rect(left.0, left.1, black, &bb_cam, indices));
             let right = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
-            verts.extend_from_slice(&draw_black_bar(right.0, right.1, &bb_cam, indices));
+            verts.extend_from_slice(&draw_rect(right.0, right.1, black, &bb_cam, indices));
         } else {
             macro_rules! vert {
                 ($p1:expr, $p2:expr) => {
