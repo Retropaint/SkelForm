@@ -96,6 +96,7 @@ pub fn open_save_dialog(
     file_path: &Arc<Mutex<Vec<PathBuf>>>,
     saving: &Arc<Mutex<Saving>>,
     save_result: Saving,
+    is_cutscene: bool,
 ) {
     let filepath = Arc::clone(&file_path);
     let csaving = Arc::clone(&saving);
@@ -103,7 +104,13 @@ pub fn open_save_dialog(
         Saving::Exporting => ("skfe", "SkelForm Armature"),
         Saving::Spritesheet => ("zip", "Sprites/Spritesheet"),
         Saving::Video => ("", "Video"),
-        _ => ("skf", "SkelForm Armature"),
+        _ => {
+            if is_cutscene {
+                ("skfcs", "SkelForm Cutscene")
+            } else {
+                ("skf", "SkelForm Armature")
+            }
+        }
     };
     std::thread::spawn(move || {
         let task = rfd::FileDialog::new().add_filter(name, &[ext]).save_file();
@@ -395,7 +402,7 @@ pub fn encode_sequence(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn save_native(shared_ui: &mut shared::Ui, path: &Option<PathBuf>) {
+pub fn save_native(shared_ui: &mut shared::Ui, path: &Option<PathBuf>, is_cutscene: bool) {
     let mut open_dialog = true;
     if *path != None {
         let filename = path.as_ref().unwrap().as_path().file_name().unwrap();
@@ -407,7 +414,12 @@ pub fn save_native(shared_ui: &mut shared::Ui, path: &Option<PathBuf>) {
         }
     }
     if open_dialog {
-        utils::open_save_dialog(&shared_ui.file_paths, &shared_ui.saving, Saving::CustomPath);
+        utils::open_save_dialog(
+            &shared_ui.file_paths,
+            &shared_ui.saving,
+            Saving::CustomPath,
+            is_cutscene,
+        );
     }
 }
 

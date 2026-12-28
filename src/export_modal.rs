@@ -179,7 +179,12 @@ pub fn draw(
                 *sui.saving.lock().unwrap() = crate::Saving::Spritesheet;
             }
             #[cfg(not(target_arch = "wasm32"))]
-            utils::open_save_dialog(&sui.file_paths, &sui.saving, crate::Saving::Exporting);
+            utils::open_save_dialog(
+                &sui.file_paths,
+                &sui.saving,
+                crate::Saving::Exporting,
+                cutscene.open,
+            );
             sui.export_modal = false;
         }
         // Image Export
@@ -191,7 +196,12 @@ pub fn draw(
                 sui.spritesheet_elapsed = Some(Instant::now());
             }
             #[cfg(not(target_arch = "wasm32"))]
-            utils::open_save_dialog(&sui.file_paths, &sui.saving, crate::Saving::Spritesheet);
+            utils::open_save_dialog(
+                &sui.file_paths,
+                &sui.saving,
+                crate::Saving::Spritesheet,
+                cutscene.open,
+            );
         }
         // Video Export
         SettingsState::Keyboard => {
@@ -201,7 +211,12 @@ pub fn draw(
                 sui.spritesheet_elapsed = Some(Instant::now());
             }
             #[cfg(not(target_arch = "wasm32"))]
-            utils::open_save_dialog(&sui.file_paths, &sui.saving, crate::Saving::Video);
+            utils::open_save_dialog(
+                &sui.file_paths,
+                &sui.saving,
+                crate::Saving::Video,
+                cutscene.open,
+            );
         }
         _ => {}
     }

@@ -873,7 +873,7 @@ pub fn kb_inputs(
             utils::save_web(armature, camera, edit_mode, saving);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        utils::save_native(shared_ui, &armature.path);
+        utils::save_native(shared_ui, &armature.path, cutscene.open);
     }
 
     if input.consume_shortcut(&config.keys.export) {
@@ -882,7 +882,7 @@ pub fn kb_inputs(
 
     #[cfg(not(target_arch = "wasm32"))]
     if input.consume_shortcut(&config.keys.save_as) && !shared_ui.startup_window {
-        utils::save_native(shared_ui, &None);
+        utils::save_native(shared_ui, &None, cutscene.open);
     }
 
     if input.consume_shortcut(&config.keys.open) {
@@ -1337,7 +1337,7 @@ fn top_panel(
         egui::MenuBar::new().ui(ui, |ui| {
             let sel = &selections;
             menu_file_button(
-                ui, &config, shared_ui, events, &sel, &armature, edit_mode, &camera,
+                ui, &config, shared_ui, events, &sel, &armature, edit_mode, &camera, &cutscene,
             );
             menu_edit_button(ui, &config, &shared_ui, events, copy_buffer);
             menu_view_button(ui, &config, &shared_ui, events);
@@ -2054,6 +2054,7 @@ fn menu_file_button(
     armature: &Armature,
     #[allow(unused_variables)] edit_mode: &EditMode,
     #[allow(unused_variables)] camera: &Camera,
+    cutscene: &Cutscene,
 ) {
     let mut offset = 0.;
     let title =
@@ -2085,14 +2086,14 @@ fn menu_file_button(
                 shared_ui.saving.lock().unwrap().clone(),
             );
             #[cfg(not(target_arch = "wasm32"))]
-            utils::save_native(shared_ui, &armature.path);
+            utils::save_native(shared_ui, &armature.path, cutscene.open);
             ui.close();
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
             let str_save_as = &shared_ui.loc("top_bar.file.save_as");
             if top_bar_button!(str_save_as, Some(&config.keys.save_as)).clicked() {
-                utils::save_native(shared_ui, &armature.path);
+                utils::save_native(shared_ui, &armature.path, cutscene.open);
                 ui.close();
             }
         }

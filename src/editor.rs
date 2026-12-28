@@ -1126,7 +1126,11 @@ pub fn simple_event(
             bone_mut.verts_edited = true;
         }
         Events::AdjustKeyframesByFPS => {
-            let anim_mut = tabs[ui.sel_tab].sel_anim_mut().unwrap();
+            let anim_mut = if cutscene.open {
+                &mut cutscene.animation
+            } else {
+                tabs[ui.sel_tab].sel_anim_mut().unwrap()
+            };
 
             let mut old_unique_keyframes: Vec<i32> =
                 anim_mut.keyframes.iter().map(|kf| kf.frame).collect();
