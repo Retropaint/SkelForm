@@ -700,7 +700,7 @@ pub fn import_file(
     match ext {
         "swf" => shared.events.open_modal("import_swf", false),
         "psd" => read_psd(cursor, shared, backend_renderer, *context),
-        "skfcs" => match load_cutscene(filepath, cursor, shared) {
+        "skfcs" => match load_cutscene(filepath, cursor, shared, backend_renderer, context) {
             Ok(_) => {
                 shared.cutscene.set_arm_idx(&shared.tabs);
                 shared.cutscene.sel_arm_idx = -1;
@@ -722,6 +722,8 @@ pub fn load_cutscene(
     filepath: &PathBuf,
     cursor: Cursor<Vec<u8>>,
     shared: &mut Shared,
+    backend_renderer: &Option<&BackendRenderer>,
+    context: &Option<&egui::Context>,
 ) -> std::io::Result<()> {
     let mut zip = zip::ZipArchive::new(cursor)?;
     let armature_file = zip.by_name("cutscene.json")?;
@@ -735,7 +737,7 @@ pub fn load_cutscene(
 
     shared.ui.startup_window = false;
 
-    read_dir_for_skf(filepath, 0, shared)?;
+    read_dir_for_skf(filepath, 0, shared, backend_renderer, context)?;
 
     Ok(())
 }
@@ -744,6 +746,8 @@ pub fn read_dir_for_skf(
     filepath: &PathBuf,
     nesting: u32,
     shared: &mut Shared,
+    backend_renderer: &Option<&BackendRenderer>,
+    context: &Option<&egui::Context>,
 ) -> std::io::Result<()> {
     if nesting == 3 {
         return Ok(());
@@ -760,7 +764,7 @@ pub fn read_dir_for_skf(
             shared.ui.file_paths.lock().unwrap().push(path.clone());
             *shared.ui.file_type.lock().unwrap() = ImportedFileType::Other;
         } else if path.is_dir() {
-            read_dir_for_skf(filepath, nesting + 1, shared)?;
+            read_dir_for_skf(filepath, nesting + 1, shared, backend_renderer, context)?;
         }
     }
 
