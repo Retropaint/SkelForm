@@ -3544,6 +3544,7 @@ impl CutsceneArmature {
             interp!(self.animated_bones[b].pos.y, anim_bones[b].pos.y);
             interp!(self.animated_bones[b].scale.x, anim_bones[b].scale.x);
             interp!(self.animated_bones[b].scale.y, anim_bones[b].scale.y);
+            self.animated_bones[b].tex = anim_bones[b].tex.clone();
         }
     }
 }

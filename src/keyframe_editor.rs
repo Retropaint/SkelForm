@@ -46,7 +46,7 @@ pub fn draw<T: AnimListElement>(
                     let elements = &cutscene.armatures;
                     timeline_editor(
                         ui, 0, frame, events, shared_ui, config, input, edit_mode, &anims[0],
-                        elements,
+                        elements, cutscene,
                     );
                 } else {
                     let resize = egui::Resize::default()
@@ -70,7 +70,7 @@ pub fn draw<T: AnimListElement>(
                         let anim_frame = selections.anim_frame;
                         timeline_editor(
                             ui, anim_idx, anim_frame, events, shared_ui, config, input, edit_mode,
-                            sel_anim, elements,
+                            sel_anim, elements, cutscene,
                         );
                     }
                 }
@@ -259,6 +259,7 @@ fn timeline_editor<T: AnimListElement>(
     edit_mode: &EditMode,
     anim: &Animation,
     elements: &Vec<T>,
+    cutscene: &Cutscene,
 ) {
     let frame = egui::Frame::new().outer_margin(egui::Margin {
         left: 0,
@@ -343,7 +344,7 @@ fn timeline_editor<T: AnimListElement>(
             // so that the remaining height can be taken up by timeline graph.
             let timeline = ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
                 draw_bottom_bar(
-                    ui, sel_anim, sel_frame, &config, &anim, shared_ui, events, edit_mode,
+                    ui, sel_anim, sel_frame, &config, &anim, shared_ui, events, edit_mode, cutscene,
                 );
                 let blh = bones_list_height;
                 draw_timeline_graph(
@@ -804,6 +805,7 @@ pub fn draw_bottom_bar(
     shared_ui: &mut crate::Ui,
     events: &mut EventState,
     edit_mode: &EditMode,
+    cutscene: &Cutscene,
 ) {
     egui::Frame::new().show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -889,17 +891,19 @@ pub fn draw_bottom_bar(
             }
 
             // onion toggle
-            let mut col = config.colors.text;
-            if !edit_mode.onion_layers {
-                col -= Color::new(60, 60, 60, 0);
-            }
-            let has_keyframes = anim.keyframes.len() > 0;
-            let button = ui.add_enabled_ui(has_keyframes, |ui| {
-                ui.skf_button(egui::RichText::new("🌓").color(col))
-                    .on_hover_text(shared_ui.loc("keyframe_editor.onion_desc"))
-            });
-            if button.inner.clicked() {
-                events.toggle_onion_layers(if edit_mode.onion_layers { 0 } else { 1 });
+            if !cutscene.open {
+                let mut col = config.colors.text;
+                if !edit_mode.onion_layers {
+                    col -= Color::new(60, 60, 60, 0);
+                }
+                let has_keyframes = anim.keyframes.len() > 0;
+                let button = ui.add_enabled_ui(has_keyframes, |ui| {
+                    ui.skf_button(egui::RichText::new("🌓").color(col))
+                        .on_hover_text(shared_ui.loc("keyframe_editor.onion_desc"))
+                });
+                if button.inner.clicked() {
+                    events.toggle_onion_layers(if edit_mode.onion_layers { 0 } else { 1 });
+                }
             }
 
             // transition/keyframe mode

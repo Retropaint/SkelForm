@@ -356,7 +356,7 @@ pub fn iterate_events(
     } else if event == Events::SelectAnimFrame {
         let frame = events.values[0] as i32;
         let sel_kfs = events.values[1] == 1.;
-        let shift = events.values[1] == 1.;
+        let shift = events.values[2] == 1.;
         select_anim_frame(cutscene, tabs, ui, edit_mode, input, frame, sel_kfs, shift);
         events.events.remove(0);
         events.values.drain(0..=2);
@@ -1606,6 +1606,7 @@ pub fn simple_event(
         Events::ToggleCutsceneMode => {
             cutscene.open = value == 1.;
             ui.last_selected = "".to_string();
+            ui.changed_window_name = false;
 
             // prevent armatures from being translucent
             for tab in tabs {

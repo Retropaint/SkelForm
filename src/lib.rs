@@ -375,15 +375,22 @@ impl ApplicationHandler for App {
                     }
 
                     if !self.shared.ui.changed_window_name {
-                        // show loaded filename as window name
-                        let file = if self.shared.sel_tab().armature.path == None {
-                            "SkelForm".to_string()
+                        let file = if self.shared.cutscene.open {
+                            "Cutscene".to_string()
                         } else {
-                            self.shared.sel_tab().armature.filename()
+                            if self.shared.sel_tab().armature.path == None {
+                                "SkelForm".to_string()
+                            } else {
+                                self.shared.sel_tab().armature.filename()
+                            }
                         };
 
                         // show asterisk after name if unsaved
-                        let undo = &self.shared.sel_tab().undo_states;
+                        let undo = if self.shared.cutscene.open {
+                            &self.shared.cutscene.undo_states
+                        } else {
+                            &self.shared.sel_tab().undo_states
+                        };
                         self.shared.ui.is_unsaved =
                             undo.unsaved_undo_actions != undo.undo_actions.len();
                         let asterisk = if self.shared.ui.is_unsaved { " *" } else { "" };
