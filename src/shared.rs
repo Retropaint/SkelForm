@@ -1932,14 +1932,8 @@ impl Armature {
         if self.path == None {
             return "".to_string();
         }
-        self.path
-            .as_ref()
-            .unwrap()
-            .file_name()
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .to_string()
+        let filename = self.path.as_ref().unwrap().file_name();
+        filename.unwrap().to_str().unwrap().to_string()
     }
 
     pub fn init_bone_verts(&mut self) {
@@ -2237,14 +2231,9 @@ impl Animation {
         smooth_frames: i32,
     ) -> f32 {
         let result = self.interpolate_keyframes(target_id, element, default, frame);
-        utils::interp(
-            frame,
-            smooth_frames,
-            current,
-            result,
-            Vec2::new(0.3333, 0.3333),
-            Vec2::new(0.6666, 0.6666),
-        )
+        let start = Vec2::new(0.3333, 0.3333);
+        let end = Vec2::new(0.6666, 0.6666);
+        utils::interp(frame, smooth_frames, current, result, start, end)
     }
 
     pub fn is_playing(&self) -> bool {
