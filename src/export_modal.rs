@@ -136,7 +136,7 @@ pub fn draw(
                         // export button
                         let str = &shared_ui.loc("export_modal.save_button");
                         let any_anim_selected = shared_ui.exporting_anims.contains(&true);
-                        ui.add_enabled_ui(any_anim_selected, |ui| {
+                        ui.add_enabled_ui(cutscene.open || any_anim_selected, |ui| {
                             if ui.skf_button(str).clicked() {
                                 pressed_export = true;
                             }

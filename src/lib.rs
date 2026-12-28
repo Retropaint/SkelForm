@@ -1354,6 +1354,7 @@ impl BackendRenderer {
 
         let anim = &vec![cutscene.animation.clone()];
         let res = cutscene.cam().scale * shared_ui.scene_res_quality;
+        shared_ui.exporting_anims = vec![true];
         let bufs = utils::encode_sequence(anim, shared_ui, self, res);
 
         let mut _path_str = &path.to_str().unwrap().to_string();

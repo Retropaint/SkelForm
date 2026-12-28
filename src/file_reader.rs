@@ -725,6 +725,9 @@ pub fn load_cutscene(cursor: Cursor<Vec<u8>>, shared: &mut Shared) -> std::io::R
         kf.bone_id = arms.iter().position(|a| a.name == kf.bone_name).unwrap() as i32;
     }
 
+    // load armatures from files recursively
+    let root_dir = shared.ui.startup_window = false;
+
     Ok(())
 }
 
