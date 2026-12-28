@@ -1,5 +1,6 @@
 //! Reading uploaded images to turn into textures.
 
+use std::fs::read_dir;
 use std::io::Cursor;
 use std::sync::Mutex;
 
@@ -61,8 +62,10 @@ pub fn read(
         shared.ui.selected_bone_first_time = true;
 
         // clear file buffer
-        *shared.ui.file_paths.lock().unwrap() = vec![];
-        *shared.ui.file_type.lock().unwrap() = ImportedFileType::None;
+        shared.ui.file_paths.lock().unwrap().pop();
+        if shared.ui.file_paths.lock().unwrap().len() == 0 {
+            *shared.ui.file_type.lock().unwrap() = ImportedFileType::None;
+        }
 
         #[cfg(target_arch = "wasm32")]
         removeFile();
@@ -660,7 +663,8 @@ pub fn read_import(_shared: &mut Shared) -> Option<(Vec<u8>, PathBuf)> {
         }
         *_shared.ui.file_type.lock().unwrap() = ImportedFileType::None;
 
-        filepath = _shared.ui.file_paths.lock().unwrap()[0].clone();
+        let file_paths = _shared.ui.file_paths.lock().unwrap();
+        filepath = file_paths.last().unwrap().clone();
         let raw_file = File::open(filepath.as_path().to_str().unwrap().to_string());
         if let Err(err) = raw_file {
             _shared.events.open_file_err_modal(err.to_string());
@@ -696,7 +700,7 @@ pub fn import_file(
     match ext {
         "swf" => shared.events.open_modal("import_swf", false),
         "psd" => read_psd(cursor, shared, backend_renderer, *context),
-        "skfcs" => match load_cutscene(cursor, shared) {
+        "skfcs" => match load_cutscene(filepath, cursor, shared) {
             Ok(_) => {
                 shared.cutscene.set_arm_idx(&shared.tabs);
                 shared.cutscene.sel_arm_idx = -1;
@@ -714,7 +718,11 @@ pub fn import_file(
     };
 }
 
-pub fn load_cutscene(cursor: Cursor<Vec<u8>>, shared: &mut Shared) -> std::io::Result<()> {
+pub fn load_cutscene(
+    filepath: &PathBuf,
+    cursor: Cursor<Vec<u8>>,
+    shared: &mut Shared,
+) -> std::io::Result<()> {
     let mut zip = zip::ZipArchive::new(cursor)?;
     let armature_file = zip.by_name("cutscene.json")?;
     shared.cutscene = serde_json::from_reader(armature_file)?;
@@ -725,8 +733,36 @@ pub fn load_cutscene(cursor: Cursor<Vec<u8>>, shared: &mut Shared) -> std::io::R
         kf.bone_id = arms.iter().position(|a| a.name == kf.bone_name).unwrap() as i32;
     }
 
-    // load armatures from files recursively
-    let root_dir = shared.ui.startup_window = false;
+    shared.ui.startup_window = false;
+
+    read_dir_for_skf(filepath, 0, shared)?;
+
+    Ok(())
+}
+
+pub fn read_dir_for_skf(
+    filepath: &PathBuf,
+    nesting: u32,
+    shared: &mut Shared,
+) -> std::io::Result<()> {
+    if nesting == 3 {
+        return Ok(());
+    }
+
+    for file in read_dir(filepath.parent().unwrap())? {
+        let path = &file?.path();
+        if path.extension() == None {
+            continue;
+        }
+        let ext = path.extension().unwrap();
+
+        if ext == "skf" || ext == "skf~" {
+            shared.ui.file_paths.lock().unwrap().push(path.clone());
+            *shared.ui.file_type.lock().unwrap() = ImportedFileType::Other;
+        } else if path.is_dir() {
+            read_dir_for_skf(filepath, nesting + 1, shared)?;
+        }
+    }
 
     Ok(())
 }
