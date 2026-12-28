@@ -991,7 +991,7 @@ pub fn kb_inputs(
 
     if input.consume_shortcut(&config.keys.toggle_edit_vertices) {
         let bone = armature.sel_bone(selections);
-        if bone != None && armature.tex_of(bone.unwrap().id) != None {
+        if bone != None && armature.tex_of(&bone.unwrap().tex) != None {
             events.toggle_editing_mesh();
         }
     }
@@ -2502,7 +2502,7 @@ fn render_bar(
     let mut eligibles = vec![false, false, false, false, false];
     for bone in &armature.bones {
         eligibles[1] = true;
-        if armature.tex_of(bone.id) != None {
+        if armature.tex_of(&bone.tex) != None {
             eligibles[0] = true;
             if bone.verts_edited {
                 eligibles[3] = true

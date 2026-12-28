@@ -530,7 +530,7 @@ pub fn draw_hierarchy(
                                     offset.x += 18.;
                                 }
 
-                                if armature.anim_tex_of(bone.id) != None {
+                                if armature.tex_of(&bone.tex) != None {
                                     let str = shared_ui
                                         .loc("armature_panel.icons.tex")
                                         .replace("$tex", &bone.tex);

@@ -531,7 +531,9 @@ pub fn iterate_events(
         let dragging_id = events.values[2] as i32;
         if tabs[ui.sel_tab].selections.bone_ids.len() < 2 {
             tabs[ui.sel_tab].selections.bone_ids = vec![dragging_id];
-            let tex = tabs[ui.sel_tab].armature.tex_of(dragging_id);
+            let bones = &tabs[ui.sel_tab].armature.bones;
+            let bone_tex = &bones.iter().find(|b| b.id == dragging_id).unwrap().tex;
+            let tex = tabs[ui.sel_tab].armature.tex_of(bone_tex);
             if tex == None {
                 edit_mode.showing_mesh = false;
             }
@@ -970,8 +972,8 @@ pub fn simple_event(
             verts!().remove(idx);
             sort_vertices(&mut verts!());
 
-            let bone_id = tabs[ui.sel_tab].sel_bone().unwrap().id;
-            let tex = tabs[ui.sel_tab].armature.tex_of(bone_id).unwrap();
+            let bone_tex = &tabs[ui.sel_tab].sel_bone().unwrap().tex;
+            let tex = tabs[ui.sel_tab].armature.tex_of(bone_tex).unwrap();
             let tex_img = &tabs[ui.sel_tab].armature.tex_data(tex).unwrap().image;
 
             let indices = triangulate(&tabs[ui.sel_tab].sel_bone().unwrap().vertices, &tex_img);
@@ -1105,8 +1107,8 @@ pub fn simple_event(
             // add vertex to mesh
             sort_vertices(&mut tabs[ui.sel_tab].sel_bone_mut().unwrap().vertices);
 
-            let bone_id = tabs[ui.sel_tab].sel_bone().unwrap().id;
-            let tex = tabs[ui.sel_tab].armature.tex_of(bone_id).unwrap();
+            let bone_tex = &tabs[ui.sel_tab].sel_bone().unwrap().tex;
+            let tex = tabs[ui.sel_tab].armature.tex_of(bone_tex).unwrap();
             let tex_img = &tabs[ui.sel_tab].armature.tex_data(tex).unwrap().image;
             let indices = triangulate(&tabs[ui.sel_tab].sel_bone().unwrap().vertices, &tex_img);
 
@@ -1159,7 +1161,7 @@ pub fn simple_event(
         Events::ResetVertices => {
             let sel_bone = tabs[ui.sel_tab].sel_bone().unwrap().clone();
             let armature = &tabs[ui.sel_tab].armature;
-            let tex_size = armature.tex_of(sel_bone.id).unwrap().size.clone();
+            let tex_size = armature.tex_of(&sel_bone.tex).unwrap().size.clone();
             let (verts, indices) = renderer::create_tex_rect(&tex_size);
             tabs[ui.sel_tab].selections.vert_ids = vec![];
             let bone = tabs[ui.sel_tab].sel_bone_mut().unwrap();
@@ -1189,7 +1191,7 @@ pub fn simple_event(
         }
         Events::TraceBoneVerts => {
             let bone = tabs[ui.sel_tab].sel_bone().unwrap().clone();
-            let tex = &tabs[ui.sel_tab].armature.tex_of(bone.id).unwrap();
+            let tex = &tabs[ui.sel_tab].armature.tex_of(&bone.tex).unwrap();
             let tex_data = &tabs[ui.sel_tab].armature.tex_data;
             let data = tex_data.iter().find(|d| tex.data_id == d.id).unwrap();
             let (verts, indices) = trace_mesh(&data.image, ui.tracing_gap, ui.tracing_padding);

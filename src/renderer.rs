@@ -164,7 +164,7 @@ pub fn render(
             renderer.temp_arm.bones[b].hidden |= parent.unwrap().hidden;
         }
 
-        let tex = tab.armature.tex_of(renderer.temp_arm.bones[b].id);
+        let tex = tab.armature.tex_of(&renderer.temp_arm.bones[b].tex);
         if tex == None || renderer.temp_arm.bones[b].hidden {
             continue;
         }
@@ -210,7 +210,8 @@ pub fn render(
                 }
 
                 // set this bone as hovered, if the cursor is on its texture
-                let tex = tab.armature.tex_of(renderer.temp_arm.bones[b].id).unwrap();
+                let bone_tex = &renderer.temp_arm.bones[b].tex;
+                let tex = tab.armature.tex_of(bone_tex).unwrap();
                 let img = &tab.armature.tex_data(tex).unwrap().image;
                 let pos = Vec2::new(
                     (uv.x * img.width() as f32).min(img.width() as f32 - 1.),
@@ -325,7 +326,7 @@ pub fn render(
         let bone = bones.iter().find(|bone| bone.id == id).unwrap().clone();
 
         // render texture, so it appears above everything else
-        let tex = tab.armature.tex_of(bone.id);
+        let tex = tab.armature.tex_of(&bone.tex);
         if tab.armature.render_options.textures && tex != None {
             let bind_group = &tab.armature.tex_data(tex.unwrap()).unwrap().bind_group;
             let sel_bone_buffer = &renderer.sel_bone_buffer;
@@ -705,8 +706,9 @@ pub fn draw_armature(
     if !buffer.dirty && !force_redraw {
         let mut curr_indices = 0;
         for bone_id in bone_ids_to_draw {
-            let tex = src_arm.anim_tex_of(*bone_id);
-            let bone = &armature.bones.iter().find(|b| b.id == *bone_id).unwrap();
+            let bones = &armature.try_anim_bones();
+            let bone = bones.iter().find(|b| b.id == *bone_id).unwrap();
+            let tex = src_arm.tex_of(&bone.tex);
             let bg = &src_arm.tex_data(tex.unwrap()).unwrap().bind_group;
             let indices_end = curr_indices + bone.indices.len();
             render_pass.set_bind_group(0, bg, &[]);
@@ -724,7 +726,7 @@ pub fn draw_armature(
     let hiddens = src_arm.get_propagated_hidden();
 
     for b in 0..armature.bones.len() {
-        let tex = src_arm.anim_tex_of(armature.bones[b].id);
+        let tex = src_arm.tex_of(&armature.bones[b].tex);
         let id = armature.bones[b].id;
         let bone = &armature.bones[b];
         if bone.world_verts.len() == 0 || tex == None || *hiddens.get(&id).unwrap() {
@@ -748,8 +750,9 @@ pub fn draw_armature(
 
     let mut curr_indices = 0;
     for bone_id in bone_ids_to_draw {
-        let tex = src_arm.anim_tex_of(*bone_id);
-        let bone = &armature.bones.iter().find(|b| b.id == *bone_id).unwrap();
+        let bones = &armature.try_anim_bones();
+        let bone = bones.iter().find(|b| b.id == *bone_id).unwrap();
+        let tex = src_arm.tex_of(&bone.tex);
         let bg = &src_arm.tex_data(tex.unwrap()).unwrap().bind_group;
         let indices_end = curr_indices + bone.indices.len();
         render_pass.set_bind_group(0, bg, &[]);
@@ -811,13 +814,13 @@ pub fn get_sprite_boundary(armature: &Armature, camera: &Camera) -> (Vec2, Vec2)
     let mut right_bot = Vec2::new(-f32::MAX, f32::MAX);
 
     for b in 0..temp_arm.bones.len() {
-        if armature.tex_of(temp_arm.bones[b].id) == None || temp_arm.bones[b].hidden {
+        if armature.tex_of(&temp_arm.bones[b].tex) == None || temp_arm.bones[b].hidden {
             continue;
         }
 
         for v in 0..temp_arm.bones[b].vertices.len() {
             let tb = &temp_arm.bones[b];
-            let tex = armature.tex_of(temp_arm.bones[b].id);
+            let tex = armature.tex_of(&temp_arm.bones[b].tex);
             let left = if is_facing_left(tb.scale) { -1. } else { 1. };
             let final_pivot = utils::rotate(
                 &(tex.unwrap().size * tb.pivot_pos * tb.scale),
@@ -851,8 +854,8 @@ pub fn render_screenshot(
     let hiddens = armature.get_propagated_hidden();
 
     for b in 0..temp_arm.bones.len() {
-        let id = &temp_arm.bones[b].id;
-        let tex = armature.tex_of(*id);
+        let id = temp_arm.bones[b].id;
+        let tex = armature.tex_of(&temp_arm.bones[b].tex);
         let is_hidden = hiddens.get(&id) == None || *hiddens.get(&id).unwrap();
         if tex == None || is_hidden {
             continue;
@@ -1355,7 +1358,7 @@ pub fn edit_bone(
             }
         }
 
-        let tex = armature.tex_of(bone.id);
+        let tex = armature.tex_of(&bone.tex);
         let is_editing_pivot = edit_mode.editing_pivot && tex != None;
         if is_editing_pivot {
             // move texture pivot if holding edit_alt key
@@ -1395,7 +1398,7 @@ pub fn edit_bone(
         let dir = mouse_vert.pos - bone_center.pos;
         let rot = dir.y.atan2(dir.x);
 
-        let is_editing_pivot = armature.tex_of(bone.id) != None && edit_mode.editing_pivot;
+        let is_editing_pivot = armature.tex_of(&bone.tex) != None && edit_mode.editing_pivot;
         if is_editing_pivot {
             // get the target rotation from bone to mouse
             let mut rot = renderer.bone_init_pivot_rot + (rot - rot_init);
@@ -2552,7 +2555,7 @@ pub fn setup_world_verts(
     tint: TintColor,
 ) {
     for b in 0..armature.bones.len() {
-        let tex = src_arm.tex_of(armature.bones[b].id);
+        let tex = src_arm.tex_of(&armature.bones[b].tex);
         if tex == None || armature.bones[b].hidden {
             continue;
         }

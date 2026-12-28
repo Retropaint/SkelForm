@@ -292,7 +292,7 @@ pub fn draw(
     for id in &selections.bone_ids {
         let bone = armature.bones.iter().find(|b| b.id == *id);
         if let Some(bone) = bone {
-            if bone.vertices.len() == 0 || armature.tex_of(bone.id) == None {
+            if bone.vertices.len() == 0 || armature.tex_of(&bone.tex) == None {
                 all_can_mesh = false;
             }
         }
@@ -695,7 +695,7 @@ pub fn mesh_deformation(
         });
     }
 
-    if armature.tex_of(bone.id) == None {
+    if armature.tex_of(&bone.tex) == None {
         return false;
     }
 
@@ -1132,7 +1132,7 @@ pub fn visuals(
         return;
     }
 
-    let tex = armature.anim_tex_of(bone.id);
+    let tex = armature.tex_of(&bone.name);
 
     let tex_name_col = if tex != None {
         config.colors.text

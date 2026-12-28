@@ -1523,8 +1523,8 @@ impl Armature {
                 bone_mut.tint = default_tint();
             }
 
-            bone_mut.tex = new_tex_str;
-            let new_tex = self.tex_of(bone_id);
+            bone_mut.tex = new_tex_str.clone();
+            let new_tex = self.tex_of(&new_tex_str);
             if new_tex == None {
                 return;
             }
@@ -1767,32 +1767,12 @@ impl Armature {
         });
     }
 
-    pub fn tex_of(&self, bone_id: i32) -> Option<&Texture> {
-        let bone = self.bones.iter().find(|bone| bone.id == bone_id);
-        if bone == None {
-            return None;
-        }
+    pub fn tex_of(&self, bone_tex: &String) -> Option<&Texture> {
         for style in &self.styles {
             if !style.active {
                 continue;
             }
-            if let Some(tex) = style.textures.iter().find(|t| t.name == bone.unwrap().tex) {
-                return Some(tex);
-            }
-        }
-        None
-    }
-
-    pub fn anim_tex_of(&self, bone_id: i32) -> Option<&Texture> {
-        let bone = self.try_anim_bones().iter().find(|bone| bone.id == bone_id);
-        if bone == None {
-            return None;
-        }
-        for style in &self.styles {
-            if !style.active {
-                continue;
-            }
-            if let Some(tex) = style.textures.iter().find(|t| t.name == bone.unwrap().tex) {
+            if let Some(tex) = style.textures.iter().find(|t| t.name == *bone_tex) {
                 return Some(tex);
             }
         }
@@ -1864,18 +1844,12 @@ impl Armature {
         self.styles.iter_mut().find(|s| s.id == selections.style_id)
     }
 
-    pub fn sel_anim(&self, selection: &SelectionState) -> Option<&Animation> {
-        if selection.anim > self.animations.len() {
-            return None;
-        }
-        Some(&self.animations[selection.anim as usize])
+    pub fn sel_anim(&self, selections: &SelectionState) -> Option<&Animation> {
+        self.animations.get(selections.anim as usize)
     }
 
     pub fn sel_anim_mut(&mut self, selections: &SelectionState) -> Option<&mut Animation> {
-        if selections.anim > self.animations.len() {
-            return None;
-        }
-        Some(&mut self.animations[selections.anim as usize])
+        self.animations.get_mut(selections.anim as usize)
     }
 
     // return selected bone based on first bone_ids
@@ -1970,7 +1944,7 @@ impl Armature {
 
     pub fn init_bone_verts(&mut self) {
         for b in 0..self.bones.len() {
-            let tex = self.anim_tex_of(self.bones[b].id);
+            let tex = self.tex_of(&self.bones[b].tex);
             if tex != None && !self.bones[b].verts_edited {
                 let size = tex.unwrap().size;
                 let bone = &mut self.bones[b];
