@@ -729,6 +729,8 @@ pub fn load_cutscene(
     let armature_file = zip.by_name("cutscene.json")?;
     shared.cutscene = serde_json::from_reader(armature_file)?;
 
+    read_dir_for_skf(filepath, 0, shared, backend_renderer, context)?;
+
     // populate bone_id in keyframes
     for kf in &mut shared.cutscene.animation.keyframes {
         let arms = &shared.cutscene.armatures;
@@ -736,8 +738,6 @@ pub fn load_cutscene(
     }
 
     shared.ui.startup_window = false;
-
-    read_dir_for_skf(filepath, 0, shared, backend_renderer, context)?;
 
     Ok(())
 }
@@ -760,9 +760,10 @@ pub fn read_dir_for_skf(
         }
         let ext = path.extension().unwrap();
 
-        if ext == "skf" || ext == "skf~" {
-            shared.ui.file_paths.lock().unwrap().push(path.clone());
-            *shared.ui.file_type.lock().unwrap() = ImportedFileType::Other;
+        let is_skf_ext = ext == "skf" || ext == "skf~";
+        if is_skf_ext {
+            let file: Vec<u8> = File::open(path)?.bytes().map(|b| b.unwrap()).collect();
+            import_file(path, shared, file, backend_renderer, context);
         } else if path.is_dir() {
             read_dir_for_skf(filepath, nesting + 1, shared, backend_renderer, context)?;
         }

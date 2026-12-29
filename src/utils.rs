@@ -1008,7 +1008,9 @@ pub fn import(
     let mut zip = zip::ZipArchive::new(data)?;
 
     // load armature
-    let armature_file = zip.by_name("armature.json")?;
+    let armature_file = zip
+        .by_name("armature.json")
+        .expect("Can't find armature.json");
 
     let value: serde_json::Value = serde_json::from_reader(armature_file)?;
     let root = backwards_compat::proceed(value)?;
@@ -1171,7 +1173,7 @@ pub fn import(
         let mut imgs = vec![];
         for a in 0..root.atlases.len() {
             let filename = &root.atlases[a].filename;
-            let texture_file = zip.by_name(filename)?;
+            let texture_file = zip.by_name(filename).expect("Can't find texture file");
 
             let mut bytes = vec![];
             for byte in texture_file.bytes() {
