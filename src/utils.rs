@@ -630,6 +630,7 @@ pub fn prepare_files(
                         label_top: 0.,
                         handle_preset: HandlePreset::Linear,
                         bone_name: family[i].name.clone(),
+                        smooth_frames: 0,
                     });
                 }
             }

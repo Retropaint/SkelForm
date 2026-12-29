@@ -6,18 +6,18 @@ use crate::*;
 
 pub fn draw(
     ui: &mut egui::Ui,
-    selections: &SelectionState,
+    sel_anim_frame: i32,
     anim: &Animation,
     events: &mut EventState,
     shared_ui: &mut crate::Ui,
     config: &Config,
+    input: &InputStates,
 ) {
     let str_header = shared_ui.loc("keyframe_panel.header");
-    ui.heading(format!("{} ({})", str_header, selections.anim_frame));
+    ui.heading(format!("{} ({})", str_header, sel_anim_frame));
 
     #[allow(unreachable_code)]
-    let frame = selections.anim_frame;
-    let keyframes_in_frame = anim.keyframes.iter().filter(|a| a.frame == frame);
+    let keyframes_in_frame = anim.keyframes.iter().filter(|a| a.frame == sel_anim_frame);
 
     // show keyframe editor shortcuts if there's no keyframe here
     if keyframes_in_frame.count() == 0 {
@@ -36,7 +36,7 @@ pub fn draw(
     let mut keyframe = Keyframe::default();
     for k in 0..anim.keyframes.len() {
         let kf = &anim.keyframes[k];
-        if kf.frame == frame {
+        if kf.frame == sel_anim_frame {
             keyframe = kf.clone();
             break;
         }
@@ -48,7 +48,7 @@ pub fn draw(
     }
 
     ui.horizontal(|ui| {
-        if selections.anim_frame == -1 || anim.keyframes.len() == 0 {
+        if sel_anim_frame == -1 || anim.keyframes.len() == 0 {
             return;
         }
 
@@ -93,19 +93,21 @@ pub fn draw(
         bezier_frame.show(ui, |ui| {
             bezier_graph(ui, &mut keyframe, rect, config);
         });
+
+        // process bezier dragging
+        let changed =
+            og_start_handle != keyframe.start_handle || og_end_handle != keyframe.end_handle;
+        if ui.rect_contains_pointer(rect) && input.left_down && changed {
+            if !shared_ui.started_edit_dragging {
+                events.save_animation();
+                shared_ui.started_edit_dragging = true;
+            }
+            events.update_keyframe_transition(sel_anim_frame, true, keyframe.start_handle, -1);
+            events.update_keyframe_transition(sel_anim_frame, false, keyframe.end_handle, -1);
+        }
     });
 
     ui.add_space(ui.available_width() + 10.);
-
-    if og_start_handle != keyframe.start_handle || og_end_handle != keyframe.end_handle {
-        // process bezier dragging
-        if !shared_ui.started_edit_dragging {
-            events.save_animation();
-            shared_ui.started_edit_dragging = true;
-        }
-        events.update_keyframe_transition(frame, true, keyframe.start_handle, -1);
-        events.update_keyframe_transition(frame, false, keyframe.end_handle, -1);
-    }
 
     macro_rules! handle_input {
         ($id:expr, $handle:expr, $is_x:expr, $is_in:expr, $ui:expr) => {
@@ -119,7 +121,7 @@ pub fn draw(
             };
             if edited {
                 events.save_animation();
-                events.update_keyframe_transition(frame, $is_in, new_value, -1);
+                events.update_keyframe_transition(sel_anim_frame, $is_in, new_value, -1);
             }
             $ui.label(if $is_x { "X:" } else { "Y:" });
         };

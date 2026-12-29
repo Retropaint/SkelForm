@@ -2265,6 +2265,9 @@ pub struct Keyframe {
     // to hardcode interpolations instead of implementing beziers
     pub handle_preset: HandlePreset,
 
+    #[serde(skip_serializing_if = "is_i32_zero")]
+    pub smooth_frames: i32,
+
     #[serde(skip)]
     pub label_top: f32,
 }
@@ -3780,6 +3783,10 @@ fn is_vec2_max(value: &Vec2) -> bool {
 
 fn is_f32_neg(value: &f32) -> bool {
     *value == -1.
+}
+
+fn is_i32_zero(value: &i32) -> bool {
+    *value == 0
 }
 
 pub fn f32_as_bool(value: f32) -> bool {

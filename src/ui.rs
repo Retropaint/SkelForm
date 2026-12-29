@@ -330,13 +330,16 @@ pub fn draw(
                         let arm = &tabs[shared_ui.sel_tab].armature;
                         bone_panel::draw(bone, ui, sel, shared_ui, arm, config, events, edit_mode);
                     } else if last_selected == "keyframe" {
-                        let anim = if cutscene.open {
-                            &cutscene.animation
+                        let anim;
+                        let frame;
+                        if cutscene.open {
+                            anim = &cutscene.animation;
+                            frame = cutscene.sel_anim_frame;
                         } else {
-                            tabs[shared_ui.sel_tab].sel_anim().unwrap()
+                            anim = tabs[shared_ui.sel_tab].sel_anim().unwrap();
+                            frame = tabs[shared_ui.sel_tab].selections.anim_frame;
                         };
-                        let sel = &tabs[shared_ui.sel_tab].selections;
-                        keyframe_panel::draw(ui, sel, anim, events, shared_ui, config);
+                        keyframe_panel::draw(ui, frame, anim, events, shared_ui, config, input);
                     } else if (last_selected == "style" || last_selected == "texture")
                         && arm.sel_style(&sel) != None
                     {

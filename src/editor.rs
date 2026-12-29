@@ -24,6 +24,8 @@ pub fn iterate_events(
     let event = events.events[0].clone();
     type E = Events;
 
+    println!("{}", event);
+
     // set buffers dirty (to be updated later) based on the event
     set_buffers_dirty(renderer, &event);
 
@@ -317,7 +319,13 @@ pub fn iterate_events(
         let handle = Vec2::new(events.values[2], events.values[3]);
         let preset = events.values[4] as i32;
 
-        for kf in &mut tabs[ui.sel_tab].sel_anim_mut().unwrap().keyframes {
+        let keyframes = if cutscene.open {
+            &mut cutscene.animation.keyframes
+        } else {
+            &mut tabs[ui.sel_tab].sel_anim_mut().unwrap().keyframes
+        };
+
+        for kf in keyframes {
             if kf.frame != frame as i32 {
                 continue;
             }
@@ -1293,8 +1301,12 @@ pub fn simple_event(
             copy_selected_keyframes(copy_buffer, ui);
         }
         Events::SaveAnimation => {
-            let anim = tabs[ui.sel_tab].selections.anim;
-            tabs[ui.sel_tab].new_undo_anim(anim as usize);
+            if cutscene.open {
+                cutscene.undo_states.new_undo_anim(&cutscene.animation);
+            } else {
+                let anim = tabs[ui.sel_tab].selections.anim;
+                tabs[ui.sel_tab].new_undo_anim(anim as usize);
+            }
         }
         Events::SetTemporaryEditMode => {
             if value == 3. {

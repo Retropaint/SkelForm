@@ -18,7 +18,7 @@ pub fn render(
     let rp = render_pass;
 
     // render armatures
-    for a in 0..cutscene.armatures.len() {
+    for a in 1..cutscene.armatures.len() {
         let scenearm = &cutscene.armatures[a];
         if scenearm.arm_idx == -1 {
             continue;
@@ -168,7 +168,7 @@ pub fn render_stage(
         window: if screenshot { res } else { window / res.y },
     };
 
-    for a in 0..cutscene.armatures.len() {
+    for a in 1..cutscene.armatures.len() {
         let scenearm = &cutscene.armatures[a];
         if tabs.get(scenearm.arm_idx as usize) == None {
             continue;
