@@ -2504,7 +2504,6 @@ impl UndoStates {
         } else {
             return self.redo_actions.last().cloned();
         }
-        None
     }
 
     pub fn add_to_other_stack(&mut self, undo: bool, action: &Action, new_action: Action) {
