@@ -376,7 +376,7 @@ impl ApplicationHandler for App {
 
                     if !self.shared.ui.changed_window_name {
                         let file = if self.shared.cutscene.open {
-                            if self.shared.sel_tab().armature.path == None {
+                            if self.shared.cutscene.path == None {
                                 "New Cutscene".to_string()
                             } else {
                                 self.shared.cutscene.filename()

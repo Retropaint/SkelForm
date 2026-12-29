@@ -1306,6 +1306,10 @@ fn context_menu_content(
             events.duplicate_scene_arm(split[1].parse().unwrap());
             shared_ui.context_menu.close();
         }
+        if ui.context_button("New Armature", config).clicked() {
+            events.new_scene_arm();
+            shared_ui.context_menu.close();
+        }
     }
 }
 

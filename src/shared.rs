@@ -2771,6 +2771,7 @@ pub enum Events {
     ToggleCutsceneBoundaries,
     ToggleCutsceneBlackBars,
     SaveEditedSceneArm,
+    NewSceneArm,
 }
 
 enum_string!(Events);
@@ -2842,6 +2843,7 @@ impl EventState {
     generic_event!(select_all_bones, Events::SelectAllBones);
     generic_event!(import_cutscene, Events::ImportCutscene);
     generic_event!(save_edited_scene_arm, Events::SaveEditedSceneArm);
+    generic_event!(new_scene_arm, Events::NewSceneArm);
     event_with_value!(select_anim, Events::SelectAnim, anim_id, usize);
     event_with_value!(select_style, Events::SelectStyle, style_id, i32);
     event_with_value!(delete_bone, Events::DeleteBone, bone_id, usize);

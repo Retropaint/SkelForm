@@ -53,15 +53,24 @@ pub fn draw(
         ui.horizontal(|ui| {
             ui.heading("Scene");
 
-            // Import Armature button
-            ui.with_layout(Layout::right_to_left(Align::Max), |ui| {
-                let button = ui.skf_button("Import Arm.");
-                if button.clicked() {
-                    #[cfg(target_arch = "wasm32")]
-                    crate::clickFileInput(false);
-                    #[cfg(not(target_arch = "wasm32"))]
-                    utils::open_import_dialog(&shared_ui.file_paths, &shared_ui.file_type);
-                }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let combo_box = egui::ComboBox::new("new_tex", "")
+                    .selected_text(shared_ui.loc("new"))
+                    .width(40.);
+                combo_box.show_ui(ui, |ui| {
+                    let mut selected = -1;
+                    ui.selectable_value(&mut selected, 0, shared_ui.loc("style_panel.import"));
+                    ui.selectable_value(&mut selected, 1, shared_ui.loc("style_panel.empty"));
+                    if selected == 0 {
+                        #[cfg(target_arch = "wasm32")]
+                        crate::clickFileInput(false);
+                        #[cfg(not(target_arch = "wasm32"))]
+                        utils::open_import_dialog(&shared_ui.file_paths, &shared_ui.file_type);
+                    } else if selected == 1 {
+                        events.new_scene_arm();
+                        //shared_ui.rename_id = "texture_".to_owned() + &len.to_string();
+                    }
+                });
             });
         });
         ui.add_space(3.);

@@ -1742,6 +1742,13 @@ pub fn simple_event(
                 cutscene.new_undo_scene_arms();
             }
         }
+        Events::NewSceneArm => {
+            cutscene.armatures.push(CutsceneArmature {
+                id: generate_id(cutscene.armatures.iter().map(|a| a.id).collect()),
+                arm_idx: -1,
+                ..Default::default()
+            });
+        }
         _ => {}
     }
 }
