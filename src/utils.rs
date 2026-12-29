@@ -1272,19 +1272,21 @@ pub fn import(
     shared.renderer.kite_buffer.dirty = true;
 
     // add to cutscene
-    shared.cutscene.armatures.push(CutsceneArmature {
-        id: generate_id(shared.cutscene.armatures.iter().map(|a| a.id).collect()),
-        name: temp_arm.filename(),
-        filename: temp_arm.filename(),
-        pos: Vec2::new(0., 0.),
-        styles: vec![0],
-        init_pos: Vec2::new(0., 0.),
-        arm_idx: -1,
-        playing_anim: -1,
-        zoom: -1.,
-        ..Default::default()
-    });
-    shared.cutscene.set_arm_idx(&shared.tabs);
+    if false {
+        shared.cutscene.armatures.push(CutsceneArmature {
+            id: generate_id(shared.cutscene.armatures.iter().map(|a| a.id).collect()),
+            name: temp_arm.filename(),
+            filename: temp_arm.filename(),
+            pos: Vec2::new(0., 0.),
+            styles: vec![0],
+            init_pos: Vec2::new(0., 0.),
+            arm_idx: -1,
+            playing_anim: -1,
+            zoom: -1.,
+            ..Default::default()
+        });
+        shared.cutscene.set_arm_idx(&shared.tabs);
+    }
 
     shared.events.unselect_all();
     shared.ui.startup_window = false;
