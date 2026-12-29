@@ -729,7 +729,9 @@ pub fn load_cutscene(
     let armature_file = zip.by_name("cutscene.json")?;
     shared.cutscene = serde_json::from_reader(armature_file)?;
 
-    read_dir_for_skf(filepath, 0, shared, backend_renderer, context)?;
+    // attempt to load all armatures
+    let parent = &filepath.parent().unwrap().to_path_buf();
+    read_dir_for_skf(parent, 0, shared, backend_renderer, context)?;
 
     // populate bone_id in keyframes
     for kf in &mut shared.cutscene.animation.keyframes {
@@ -737,11 +739,15 @@ pub fn load_cutscene(
         kf.bone_id = arms.iter().position(|a| a.name == kf.bone_name).unwrap() as i32;
     }
 
+    shared.cutscene.path = Some(filepath.clone());
+
     shared.ui.startup_window = false;
 
     Ok(())
 }
 
+// recursively reads directories and loads SKF files
+// that are part of the loaded cutscene
 pub fn read_dir_for_skf(
     filepath: &PathBuf,
     nesting: u32,
@@ -749,23 +755,34 @@ pub fn read_dir_for_skf(
     backend_renderer: &Option<&BackendRenderer>,
     context: &Option<&egui::Context>,
 ) -> std::io::Result<()> {
+    // stop searching after this many nestings
     if nesting == 3 {
         return Ok(());
     }
 
-    for file in read_dir(filepath.parent().unwrap())? {
+    for file in read_dir(filepath)? {
         let path = &file?.path();
+
+        if path.is_dir() {
+            read_dir_for_skf(path, nesting + 1, shared, backend_renderer, context)?;
+            continue;
+        }
+
         if path.extension() == None {
             continue;
         }
-        let ext = path.extension().unwrap();
 
-        let is_skf_ext = ext == "skf" || ext == "skf~";
-        if is_skf_ext {
-            let file: Vec<u8> = File::open(path)?.bytes().map(|b| b.unwrap()).collect();
-            import_file(path, shared, file, backend_renderer, context);
-        } else if path.is_dir() {
-            read_dir_for_skf(filepath, nesting + 1, shared, backend_renderer, context)?;
+        let ext = path.extension().unwrap();
+        if ext == "skf" || ext == "skf~" {
+            let filename = path.file_name().unwrap().to_str().unwrap().to_string();
+            let scene_arms = &shared.cutscene.armatures;
+            if scene_arms.iter().find(|arm| arm.filename == filename) != None {
+                let tabs = &shared.tabs;
+                if tabs.iter().find(|tab| tab.armature.filename() == filename) == None {
+                    let file: Vec<u8> = File::open(path)?.bytes().map(|b| b.unwrap()).collect();
+                    import_file(path, shared, file, backend_renderer, context);
+                }
+            };
         }
     }
 

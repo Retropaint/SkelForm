@@ -2529,8 +2529,8 @@ impl UndoStates {
             }
         }
 
-        self.prev_undo_actions = self.undo_actions.len();
-        self.unsaved_undo_actions = self.undo_actions.len();
+        //self.prev_undo_actions = self.undo_actions.len();
+        //self.unsaved_undo_actions = self.undo_actions.len();
     }
 }
 
@@ -3532,29 +3532,22 @@ impl AnimListElement for CutsceneArmature {
 
 #[derive(Default, serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(default)]
+#[rustfmt::skip]
 pub struct Cutscene {
     pub armatures: Vec<CutsceneArmature>,
     pub animation: Animation,
     pub clear_color: Color,
 
-    #[serde(skip)]
-    pub undo_states: UndoStates,
-    #[serde(skip)]
-    pub animating: bool,
-    #[serde(skip)]
-    pub open: bool,
-    #[serde(skip)]
-    pub stage: bool,
-    #[serde(skip)]
-    pub boundaries: bool,
-    #[serde(skip)]
-    pub black_bars: bool,
-    #[serde(skip)]
-    pub editor_camera: Camera,
-    #[serde(skip)]
-    pub sel_arm_idx: i32,
-    #[serde(skip)]
-    pub sel_anim_frame: i32,
+    #[serde(skip)] pub undo_states: UndoStates,
+    #[serde(skip)] pub animating: bool,
+    #[serde(skip)] pub open: bool,
+    #[serde(skip)] pub stage: bool,
+    #[serde(skip)] pub boundaries: bool,
+    #[serde(skip)] pub black_bars: bool,
+    #[serde(skip)] pub editor_camera: Camera,
+    #[serde(skip)] pub sel_arm_idx: i32,
+    #[serde(skip)] pub sel_anim_frame: i32,
+    #[serde(skip)] pub path: Option<PathBuf>,
 }
 
 impl Cutscene {
@@ -3652,6 +3645,14 @@ impl Cutscene {
             scene_arms: self.armatures.clone(),
             ..Default::default()
         });
+    }
+
+    pub fn filename(&self) -> String {
+        if self.path == None {
+            return "".to_string();
+        }
+        let filename = self.path.as_ref().unwrap().file_name();
+        filename.unwrap().to_str().unwrap().to_string()
     }
 }
 

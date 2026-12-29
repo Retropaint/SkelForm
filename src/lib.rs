@@ -376,10 +376,14 @@ impl ApplicationHandler for App {
 
                     if !self.shared.ui.changed_window_name {
                         let file = if self.shared.cutscene.open {
-                            "Cutscene".to_string()
+                            if self.shared.sel_tab().armature.path == None {
+                                "New Cutscene".to_string()
+                            } else {
+                                self.shared.cutscene.filename()
+                            }
                         } else {
                             if self.shared.sel_tab().armature.path == None {
-                                "SkelForm".to_string()
+                                "New Armature".to_string()
                             } else {
                                 self.shared.sel_tab().armature.filename()
                             }
@@ -943,7 +947,10 @@ impl BackendRenderer {
         if saving != Saving::None && !recording {
             // saving .skf or .skfe (exporting)
             if shared.cutscene.open {
-                let _ = self.save_cutscene(shared);
+                match self.save_cutscene(shared) {
+                    Err(e) => shared.events.open_modal_raw(&e.to_string(), false),
+                    _ => {}
+                }
             } else {
                 #[cfg(target_arch = "wasm32")]
                 {
@@ -1577,8 +1584,8 @@ impl BackendRenderer {
         save_path.set_extension("skfcs");
         shared.ui.changed_window_name = false;
         shared.events.open_modal("saving", true);
-        *shared.ui.save_finished.lock().unwrap() = false;
         *shared.ui.saving.lock().unwrap() = Saving::None;
+        shared.cutscene.path = Some(save_path.clone());
 
         #[cfg(not(target_arch = "wasm32"))]
         shared.ui.add_to_recent_paths(&save_path);

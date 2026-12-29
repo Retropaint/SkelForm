@@ -148,6 +148,8 @@ pub fn iterate_events(
             }
         }
 
+        ui.changed_window_name = false;
+
         events.events.remove(0);
         events.values.drain(0..=3);
         events.str_values.remove(0);

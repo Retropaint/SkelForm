@@ -873,7 +873,11 @@ pub fn kb_inputs(
             utils::save_web(armature, camera, edit_mode, saving);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        utils::save_native(shared_ui, &armature.path, cutscene.open);
+        if cutscene.open {
+            utils::save_native(shared_ui, &cutscene.path, cutscene.open);
+        } else {
+            utils::save_native(shared_ui, &armature.path, cutscene.open);
+        }
     }
 
     if input.consume_shortcut(&config.keys.export) {
