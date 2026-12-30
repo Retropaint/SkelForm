@@ -3599,17 +3599,6 @@ impl Cutscene {
         type AE = AnimElement;
         let kfs = &self.animation.keyframes;
         for arm in &mut self.armatures {
-            macro_rules! prev_frame {
-                ($element:expr, $default:expr) => {{
-                    let prev = utils::get_prev_frame(frame, kfs, arm.id, &$element);
-                    if prev != usize::MAX {
-                        self.animation.keyframes[prev].value
-                    } else {
-                        $default as f32
-                    }
-                }};
-            }
-
             let anim = &self.animation;
             arm.anim_pos.x = anim.interpolate_keyframes(arm.id, AE::PositionX, arm.pos.x, frame);
             arm.anim_pos.y = anim.interpolate_keyframes(arm.id, AE::PositionY, arm.pos.y, frame);
@@ -3619,13 +3608,15 @@ impl Cutscene {
 
             // processing currently playing animation
             let pa = AE::PlayingAnim;
-            arm.anim_playing_anim = prev_frame!(pa, arm.playing_anim) as i32;
-            if arm.anim_playing_anim != -1 {
-                let init_frame = kfs[utils::get_prev_frame(frame, kfs, arm.id, &pa)].frame;
-                let playing_frame = frame - init_frame as i32;
-                if let Some(tab) = tabs.get(arm.arm_idx as usize) {
-                    let anim_idx = arm.anim_playing_anim as usize;
-                    arm.animate_smooth_bones(&tab.armature, anim_idx, playing_frame, 10);
+            if let Some(prev_kf) = kfs.get(utils::get_prev_frame(frame, kfs, arm.id, &pa)) {
+                arm.anim_playing_anim = prev_kf.value as i32;
+                if arm.anim_playing_anim != -1 {
+                    let init_frame = prev_kf.frame;
+                    let playing_frame = frame - init_frame as i32;
+                    if let Some(tab) = tabs.get(arm.arm_idx as usize) {
+                        let anim_idx = arm.anim_playing_anim as usize;
+                        arm.animate_smooth_bones(&tab.armature, anim_idx, playing_frame, 10);
+                    }
                 }
             }
         }
