@@ -24,8 +24,6 @@ pub fn iterate_events(
     let event = events.events[0].clone();
     type E = Events;
 
-    println!("{}", event);
-
     // set buffers dirty (to be updated later) based on the event
     set_buffers_dirty(renderer, &event);
 
@@ -1169,7 +1167,11 @@ pub fn simple_event(
             paste_keyframes_on_frame(copy_buffer, &mut tabs[ui.sel_tab], cutscene, value as i32)
         }
         Events::DeleteKeyframesByFrame => {
-            let anim = tabs[ui.sel_tab].sel_anim_mut().unwrap();
+            let anim = if cutscene.open {
+                &mut cutscene.animation
+            } else {
+                tabs[ui.sel_tab].sel_anim_mut().unwrap()
+            };
             anim.keyframes.retain(|kf| kf.frame != value as i32);
         }
         Events::ResetVertices => {
