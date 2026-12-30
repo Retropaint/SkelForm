@@ -12,6 +12,7 @@ pub fn draw(
     shared_ui: &mut crate::Ui,
     config: &Config,
     input: &InputStates,
+    cutscene: &Cutscene,
 ) {
     let str_header = shared_ui.loc("keyframe_panel.header");
     ui.heading(format!("{} ({})", str_header, sel_anim_frame));
@@ -146,6 +147,30 @@ pub fn draw(
             });
         });
     });
+
+    // smoothing
+    if cutscene.open {
+        let keyframes = &cutscene.animation.keyframes;
+        let has_playing_anim = keyframes
+            .iter()
+            .find(|kf| kf.frame == keyframe.frame && kf.element == AnimElement::PlayingAnim)
+            != None;
+        if has_playing_anim {
+            ui.horizontal(|ui| {
+                let tooltip = "Smoothly transition to this animation (in frames).\n\nSmoothing is always linear.";
+                ui.label("Anim. Smoothing:")
+                    .on_hover_text(tooltip);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let id = "smoothing".to_string();
+                    let (edited, value, _) =
+                        ui.float_input(id, shared_ui, keyframe.smooth_frames as f32, 1., None);
+                    if edited {
+                        events.change_keyframe_smoothing(keyframe.frame, value as i32);
+                    }
+                });
+            });
+        }
+    }
 
     // show snap note if that's the selected preset
     if keyframe.handle_preset == HandlePreset::Snap {

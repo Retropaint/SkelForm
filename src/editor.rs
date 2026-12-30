@@ -89,7 +89,18 @@ pub fn iterate_events(
         _ => {}
     }
 
-    if event == Events::EditCutsceneClearColor {
+    if event == Events::ChangeKeyframeSmoothing {
+        if cutscene.open {
+            for kf in &mut cutscene.animation.keyframes {
+                if kf.frame != events.values[0] as i32 || kf.element != AnimElement::PlayingAnim {
+                    continue;
+                }
+                kf.smooth_frames = events.values[1] as i32;
+            }
+        }
+        events.events.remove(0);
+        events.values.drain(0..=1);
+    } else if event == Events::EditCutsceneClearColor {
         let clear = &events.values;
         cutscene.clear_color = Color::new(clear[0] as u8, clear[1] as u8, clear[2] as u8, 255);
         events.events.remove(0);

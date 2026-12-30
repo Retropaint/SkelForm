@@ -339,7 +339,9 @@ pub fn draw(
                             anim = tabs[shared_ui.sel_tab].sel_anim().unwrap();
                             frame = tabs[shared_ui.sel_tab].selections.anim_frame;
                         };
-                        keyframe_panel::draw(ui, frame, anim, events, shared_ui, config, input);
+                        keyframe_panel::draw(
+                            ui, frame, anim, events, shared_ui, config, input, cutscene,
+                        );
                     } else if (last_selected == "style" || last_selected == "texture")
                         && arm.sel_style(&sel) != None
                     {

@@ -2775,6 +2775,7 @@ pub enum Events {
     ToggleCutsceneBlackBars,
     SaveEditedSceneArm,
     NewSceneArm,
+    ChangeKeyframeSmoothing,
 }
 
 enum_string!(Events);
@@ -3270,6 +3271,12 @@ impl EventState {
         self.values.push(toggle as i32 as f32);
         self.str_values.push("".to_string());
     }
+
+    pub fn change_keyframe_smoothing(&mut self, frame: i32, smoothing: i32) {
+        self.events.push(Events::ChangeKeyframeSmoothing);
+        self.values.push(frame as f32);
+        self.values.push(smoothing as f32);
+    }
 }
 
 #[derive(Default, Clone, PartialEq)]
@@ -3615,7 +3622,8 @@ impl Cutscene {
                     let playing_frame = frame - init_frame as i32;
                     if let Some(tab) = tabs.get(arm.arm_idx as usize) {
                         let anim_idx = arm.anim_playing_anim as usize;
-                        arm.animate_smooth_bones(&tab.armature, anim_idx, playing_frame, 10);
+                        let smoothing = prev_kf.smooth_frames;
+                        arm.animate_smooth_bones(&tab.armature, anim_idx, playing_frame, smoothing);
                     }
                 }
             }
