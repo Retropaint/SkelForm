@@ -900,7 +900,10 @@ impl BackendRenderer {
             &mut shared.tabs,
             &mut shared.cutscene,
         );
-        self.check_export(shared).unwrap();
+        match self.check_export(shared) {
+            Err(e) => shared.events.open_modal_raw(&e.to_string(), false),
+            _ => {}
+        }
 
         // import dropped files.
         // this uses file_elapsed since winit does not buffer multiple dropped files.
@@ -1203,7 +1206,7 @@ impl BackendRenderer {
                     let armature = &shared.tabs[sel_tab].armature;
                     self.skf_pack_videos(armature, &mut shared.ui, &mut shared.events)?;
                 } else {
-                    self.skf_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui);
+                    self.skf_spritesheet(&shared.tabs[sel_tab].armature, &mut shared.ui)?
                 }
             }
 
@@ -1215,7 +1218,7 @@ impl BackendRenderer {
         Ok(())
     }
 
-    fn skf_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) {
+    fn skf_spritesheet(&self, armature: &Armature, shared_ui: &mut Ui) -> std::io::Result<()> {
         if cfg!(target_arch = "wasm32") {
             let mut buf: Vec<u8> = Vec::new();
             let cursor = std::io::Cursor::new(&mut buf);
@@ -1228,12 +1231,14 @@ impl BackendRenderer {
             downloadZip(_bytes, Saving::Spritesheet.to_string());
         } else {
             let path = shared_ui.file_paths.lock().unwrap()[0].clone();
-            let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(path)?);
             let options = zip::write::FullFileOptions::default()
                 .compression_method(zip::CompressionMethod::Stored);
             self.skf_pack_sprites(armature, shared_ui, &mut zip, &options);
             _ = zip.finish();
         }
+
+        Ok(())
     }
 
     // sprite-packing stuff that applies to both native and web
