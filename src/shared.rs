@@ -1955,8 +1955,8 @@ impl Armature {
         cycles: i32,
         anim_idx: usize,
         camera: &Camera,
-        glt: &mut Vec2,
-        grb: &mut Vec2,
+        global_lt: &mut Vec2,
+        global_rb: &mut Vec2,
     ) {
         let anim = &self.animations[anim_idx];
         let last_frame = if let Some(kf) = anim.keyframes.last() {
@@ -1968,8 +1968,8 @@ impl Armature {
         for f in 0..all_frames {
             self.animate_bones(anim_idx, f % last_frame, true);
             let (lt, rb) = renderer::get_sprite_boundary(&self, camera);
-            *glt = Vec2::new(lt.x.min(glt.x), lt.y.max(glt.y));
-            *grb = Vec2::new(rb.x.max(grb.x), rb.y.min(grb.y));
+            *global_lt = Vec2::new(lt.x.min(global_lt.x), lt.y.max(global_lt.y));
+            *global_rb = Vec2::new(rb.x.max(global_rb.x), rb.y.min(global_rb.y));
         }
     }
 }
