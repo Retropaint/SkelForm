@@ -1544,8 +1544,13 @@ impl BackendRenderer {
             let options = zip::write::FullFileOptions::default()
                 .compression_method(zip::CompressionMethod::Stored);
 
-            let thumb_buf =
-                utils::process_screenshot(&buffer, &device, surface_format, screenshot_res);
+            let thumb_buf = utils::process_screenshot(
+                &buffer,
+                &device,
+                surface_format,
+                screenshot_res,
+                screenshot_res,
+            );
 
             // save relevant files into the zip
             zip.start_file("armature.json", options.clone()).unwrap();
@@ -1605,12 +1610,13 @@ impl BackendRenderer {
             &mut shared.tabs,
         );
         let buffer = frames[0].buffer.clone();
-        let screenshot_res = shared.screenshot_res;
+        let output_size = shared.screenshot_res;
         let thumb_buf = utils::process_screenshot(
             &buffer,
             &self.gpu.device,
             self.gpu.surface_format,
-            screenshot_res,
+            shared.cutscene.cam().scale * shared.ui.scene_res_quality,
+            output_size,
         );
 
         #[cfg(not(target_arch = "wasm32"))]

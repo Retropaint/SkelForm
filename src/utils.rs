@@ -343,6 +343,7 @@ pub fn encode_spritesheets(
                 &backend.gpu.device,
                 backend.gpu.surface_format,
                 size,
+                size,
             );
             let new_img = image::load_from_memory(&img).unwrap();
             let width = column * shared_ui.sprite_size.x as u32;
@@ -383,7 +384,8 @@ pub fn encode_sequence(
 
         for (_, sprite) in shared_ui.rendered_spritesheets[idx].iter().enumerate() {
             let format = backend.gpu.surface_format;
-            let img = utils::process_screenshot(&sprite.buffer, &backend.gpu.device, format, size);
+            let img =
+                utils::process_screenshot(&sprite.buffer, &backend.gpu.device, format, size, size);
             let new_img = image::load_from_memory(&img).unwrap();
 
             let mut png_buf = Vec::new();
@@ -1492,14 +1494,21 @@ pub fn process_screenshot(
     buffer: &wgpu::Buffer,
     device: &wgpu::Device,
     surface_format: wgpu::TextureFormat,
-    resolution: Vec2,
+    input_size: Vec2,
+    output_size: Vec2,
 ) -> Vec<u8> {
-    let rgba = process_screenshot_raw(buffer, device, surface_format, resolution);
+    let rgba = process_screenshot_raw(buffer, device, surface_format, input_size);
 
-    let img = image::RgbaImage::from_raw(resolution.x as u32, resolution.y as u32, rgba)
+    let img = image::RgbaImage::from_raw(input_size.x as u32, input_size.y as u32, rgba)
         .expect("Invalid RGBA buffer");
-    let dyn_img =
-        image::DynamicImage::ImageRgba8(img).resize(128, 128, imageops::FilterType::Nearest);
+    let mut dyn_img = image::DynamicImage::ImageRgba8(img);
+    if input_size != output_size {
+        dyn_img = dyn_img.resize(
+            output_size.x as u32,
+            output_size.y as u32,
+            imageops::FilterType::Nearest,
+        );
+    }
 
     let mut png_buf = Vec::new();
     let encoder = image::codecs::png::PngEncoder::new(&mut png_buf);
