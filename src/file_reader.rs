@@ -776,9 +776,12 @@ pub fn read_dir_for_skf(
         if ext == "skf" || ext == "skf~" {
             let filename = path.file_name().unwrap().to_str().unwrap().to_string();
             let scene_arms = &shared.cutscene.armatures;
-            if scene_arms.iter().find(|arm| arm.filename == filename) != None {
+            let used_by_cutscene = scene_arms.iter().find(|arm| arm.filename == filename) != None;
+            if used_by_cutscene {
                 let tabs = &shared.tabs;
-                if tabs.iter().find(|tab| tab.armature.filename() == filename) == None {
+                let already_loaded =
+                    tabs.iter().find(|tab| tab.armature.filename() == filename) != None;
+                if !already_loaded {
                     let file: Vec<u8> = File::open(path)?.bytes().map(|b| b.unwrap()).collect();
                     import_file(path, shared, file, backend_renderer, context);
                 }
