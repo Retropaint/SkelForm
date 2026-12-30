@@ -1771,6 +1771,7 @@ pub fn simple_event(
             cutscene.armatures.push(CutsceneArmature {
                 id: generate_id(cutscene.armatures.iter().map(|a| a.id).collect()),
                 arm_idx: -1,
+                scale: Vec2::new(1., 1.),
                 ..Default::default()
             });
         }

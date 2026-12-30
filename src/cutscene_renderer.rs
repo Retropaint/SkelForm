@@ -28,7 +28,10 @@ pub fn render(
         let pos = scenearm.anim_pos;
         let buffer = &scenearm.bone_buffer;
         let anim_bones = &scenearm.animated_bones;
-        utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
+        let scale = scenearm.anim_scale;
+        utils::render_scene_arm(
+            queue, rp, tab, anim_bones, camera, &config, 1., pos, scale, buffer,
+        );
     }
 
     render_camera(cutscene, renderer, rp, queue);
@@ -178,7 +181,10 @@ pub fn render_stage(
         let pos = scenearm.anim_pos;
         let buffer = &scenearm.bone_buffer;
         let anim_bones = &scenearm.animated_bones;
-        utils::render_scene_arm(queue, rp, tab, anim_bones, camera, &config, 1., pos, buffer);
+        let scale = scenearm.anim_scale;
+        utils::render_scene_arm(
+            queue, rp, tab, anim_bones, camera, &config, 1., pos, scale, buffer,
+        );
     }
 
     if !screenshot && cutscene.stage && cutscene.boundaries {

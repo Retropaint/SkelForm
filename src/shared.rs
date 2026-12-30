@@ -3459,6 +3459,7 @@ pub struct CutsceneArmature {
     pub name: String,
     pub filename: String,
     pub pos: Vec2,
+    #[serde(default = "default_scale")]
     pub scale: Vec2,
     pub styles: Vec<usize>,
     #[serde(default = "default_neg_one")]

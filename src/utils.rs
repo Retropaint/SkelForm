@@ -1809,6 +1809,7 @@ pub fn render_scene_arm(
     config: &Config,
     opacity: f32,
     offset: Vec2,
+    scale: Vec2,
     buffer: &RenderBuffer,
 ) {
     let mut new_arm = Armature {
@@ -1816,12 +1817,17 @@ pub fn render_scene_arm(
         ..Default::default()
     };
 
+    renderer::construction(&mut new_arm.bones);
     for bone in &mut new_arm.bones {
-        if bone.parent_id == -1 {
-            bone.pos += offset;
+        bone.pos *= scale;
+        bone.scale *= scale;
+        bone.pos += offset;
+        for vert in &mut bone.vertices {
+            vert.pos *= scale;
+            vert.pos += offset;
         }
     }
-    renderer::construction(&mut new_arm.bones);
+
     let sel = &SelectionState::default();
     let armature = &tab.armature;
     let tint = TintColor::new(1., 1., 1., opacity);

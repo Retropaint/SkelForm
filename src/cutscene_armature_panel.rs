@@ -56,6 +56,32 @@ pub fn draw(
         });
     });
 
+    // Scale fields
+    ui.horizontal(|ui| {
+        ui.label("Scale:");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let scale = scenearm.anim_scale;
+
+            // position Y
+            let (edited, value, _) =
+                ui.float_input("scaleY".to_string(), shared_ui, scale.y, 1., None);
+            ui.label("Y:");
+            if edited {
+                events.save_edited_scene_arm();
+                events.edit_scene_arm(arm_id, &AnimElement::ScaleY, value, "", frame);
+            }
+
+            // position X
+            let (edited, value, _) =
+                ui.float_input("scaleX".to_string(), shared_ui, scale.x, 1., None);
+            ui.label("X:");
+            if edited {
+                events.save_edited_scene_arm();
+                events.edit_scene_arm(arm_id, &AnimElement::ScaleX, value, "", frame);
+            }
+        });
+    });
+
     // armature filename
     ui.horizontal(|ui| {
         ui.label("Armature:");
