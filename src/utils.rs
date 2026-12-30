@@ -226,6 +226,8 @@ pub fn render_spritesheets(shared: &mut crate::Shared, backend: &BackendRenderer
 
         // get maximum boundary of this animation alone, if global_bounds is false
         if !shared.ui.export_global_bounds {
+            lt = Vec2::new(f32::MAX, -f32::MAX);
+            rb = Vec2::new(-f32::MAX, f32::MAX);
             tab.armature
                 .get_anim_sprite_boundary(cycles, a, cam, &mut lt, &mut rb);
         }

@@ -826,7 +826,7 @@ pub fn get_sprite_boundary(armature: &Armature, camera: &Camera) -> (Vec2, Vec2)
                 &(tex.unwrap().size * tb.pivot_pos * tb.scale),
                 tb.rot * left,
             );
-            let new_vert = world_vert(tb.vertices[v], &cam, cam.aspect_ratio(), final_pivot);
+            let new_vert = world_vert(tb.vertices[v], &cam, 1., final_pivot);
 
             let pos = new_vert.pos;
             left_top = Vec2::new(left_top.x.min(pos.x), left_top.y.max(pos.y));
