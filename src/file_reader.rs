@@ -704,7 +704,9 @@ pub fn import_file(
             Ok(_) => {
                 shared.cutscene.set_arm_idx(&shared.tabs);
                 shared.cutscene.sel_arm_idx = -1;
-                shared.cutscene.open = true
+                shared.cutscene.open = true;
+                shared.ui.changed_window_name = false;
+                shared.ui.add_to_recent_paths(filepath)
             }
             Err(e) => shared.events.open_modal_raw(&e.to_string(), false),
         },

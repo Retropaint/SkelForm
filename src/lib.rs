@@ -1629,10 +1629,10 @@ impl BackendRenderer {
         let mut zip = zip::ZipWriter::new(std::fs::File::create(save_path.clone())?);
         let options = zip::write::FullFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored);
-        zip.start_file("cutscene.json", options.clone()).unwrap();
+        zip.start_file("cutscene.json", options.clone())?;
         zip.write(serde_json::to_string(&shared.cutscene)?.as_bytes())?;
-        zip.start_file("thumbnail.png", options.clone()).unwrap();
-        zip.write(&thumb_buf).unwrap();
+        zip.start_file("thumbnail.png", options.clone())?;
+        zip.write(&thumb_buf)?;
         zip.finish()?;
 
         shared.cutscene.undo_states.unsaved_undo_actions =
@@ -1819,7 +1819,7 @@ impl BackendRenderer {
                             r: clear_color.r as f64 / 255.,
                             g: clear_color.g as f64 / 255.,
                             b: clear_color.b as f64 / 255.,
-                            a: 0.0,
+                            a: 1.,
                         }),
                         store: wgpu::StoreOp::Store,
                     },
