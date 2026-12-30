@@ -163,12 +163,22 @@ pub fn render_stage(
     window: Vec2,
     screenshot: bool,
 ) {
-    let res = cutscene.cam().anim_scale;
+    let res = cutscene.cam().scale;
+    let res_ratio = res.x / res.y;
+    let ratio_scale = window.x / (window.y * res_ratio);
     let camera = &Camera {
         pos: cutscene.cam().anim_pos,
         zoom: res.y / cutscene.cam().anim_zoom / 2.,
         on_ui: false,
-        window: if screenshot { res } else { window / res.y },
+        window: if screenshot {
+            res
+        } else {
+            if window.x < window.y * res_ratio {
+                res / window.x
+            } else {
+                window / res.y
+            }
+        },
     };
 
     for a in 1..cutscene.armatures.len() {
@@ -178,10 +188,15 @@ pub fn render_stage(
         }
 
         let tab = &tabs[scenearm.arm_idx as usize];
-        let pos = scenearm.anim_pos;
+        let mut pos = scenearm.anim_pos;
         let buffer = &scenearm.bone_buffer;
         let anim_bones = &scenearm.animated_bones;
-        let scale = scenearm.anim_scale;
+        let mut scale = Vec2::new(scenearm.anim_scale.x, scenearm.anim_scale.y);
+        if !screenshot && ratio_scale < 1. {
+            // squash everything
+            scale.y *= ratio_scale;
+            pos.y *= ratio_scale;
+        }
         utils::render_scene_arm(
             queue, rp, tab, anim_bones, camera, &config, 1., pos, scale, buffer,
         );
@@ -198,26 +213,45 @@ pub fn render_stage(
 
         rp.set_bind_group(0, &renderer.generic_bindgroup, &[]);
         let buf = &renderer.ring_buffer;
-        let scale = cam.anim_scale / cam.anim_zoom / 2.;
+        let scale = (cam.scale) / cam.anim_zoom / 2.;
         let indices = &mut vec![];
         let mut verts = vec![];
 
         if cutscene.black_bars {
-            let aspect_ratio = window.x / window.y;
-            let edge = window.x * aspect_ratio / cam.anim_zoom;
-            let left = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
-            let black = Color::new(0, 0, 0, 255);
-            verts.extend_from_slice(&draw_rect(left.0, left.1, black, &bb_cam, indices));
-            let right = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
-            verts.extend_from_slice(&draw_rect(right.0, right.1, black, &bb_cam, indices));
+            if screenshot || ratio_scale > 1. {
+                // vertical bars
+                let aspect_ratio = window.x / window.y;
+                let edge = window.x * aspect_ratio / cam.anim_zoom;
+                let black = Color::new(0, 0, 0, 255);
+                let left = (Vec2::new(-edge, 9999.), Vec2::new(-scale.x, -9999.));
+                verts.extend_from_slice(&draw_rect(left.0, left.1, black, &bb_cam, indices));
+                let right = (Vec2::new(scale.x, 9999.), Vec2::new(edge, -9999.));
+                verts.extend_from_slice(&draw_rect(right.0, right.1, black, &bb_cam, indices));
+            } else {
+                // horizontal bars
+                let aspect_ratio = window.x / window.y;
+                let edge = window.x / aspect_ratio / cam.anim_zoom;
+                let black = Color::new(0, 0, 0, 255);
+                let scale_y = scale.y * ratio_scale;
+                let top = (Vec2::new(-edge, 9999.), Vec2::new(edge, scale_y));
+                verts.extend_from_slice(&draw_rect(top.0, top.1, black, &bb_cam, indices));
+                let bottom = (Vec2::new(-edge, -9999.), Vec2::new(edge, -scale_y));
+                verts.extend_from_slice(&draw_rect(bottom.0, bottom.1, black, &bb_cam, indices));
+            }
         } else {
             macro_rules! vert {
                 ($p1:expr, $p2:expr) => {
                     add_line_vert($p1, $p2, &bb_cam, &mut verts, indices);
                 };
             }
-            vert!(Vec2::new(scale.x, -scale.y), Vec2::new(scale.x, scale.y));
-            vert!(Vec2::new(-scale.x, -scale.y), Vec2::new(-scale.x, scale.y));
+            if ratio_scale > 1. {
+                vert!(Vec2::new(scale.x, -scale.y), Vec2::new(scale.x, scale.y));
+                vert!(Vec2::new(-scale.x, -scale.y), Vec2::new(-scale.x, scale.y));
+            } else {
+                let scale_y = scale.y * ratio_scale;
+                vert!(Vec2::new(-scale.x, scale_y), Vec2::new(scale.x, scale_y));
+                vert!(Vec2::new(-scale.x, -scale_y), Vec2::new(scale.x, -scale_y));
+            }
         }
 
         renderer::setup_render_buffer(&buf, &verts, &indices, queue);
