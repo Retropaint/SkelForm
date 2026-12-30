@@ -213,7 +213,8 @@ pub fn render_spritesheets(shared: &mut crate::Shared, backend: &BackendRenderer
     let mut rb = Vec2::new(-f32::MAX, f32::MAX);
     if shared.ui.export_global_bounds {
         for a in 0..tab.armature.animations.len() {
-            (lt, rb) = tab.armature.get_anim_sprite_boundary(cycles, a, cam);
+            tab.armature
+                .get_anim_sprite_boundary(cycles, a, cam, &mut lt, &mut rb);
         }
     }
 
@@ -225,7 +226,8 @@ pub fn render_spritesheets(shared: &mut crate::Shared, backend: &BackendRenderer
 
         // get maximum boundary of this animation alone, if global_bounds is false
         if !shared.ui.export_global_bounds {
-            (lt, rb) = tab.armature.get_anim_sprite_boundary(cycles, a, cam);
+            tab.armature
+                .get_anim_sprite_boundary(cycles, a, cam, &mut lt, &mut rb);
         }
 
         // adjust camera to the biggest boundary

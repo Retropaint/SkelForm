@@ -1955,10 +1955,9 @@ impl Armature {
         cycles: i32,
         anim_idx: usize,
         camera: &Camera,
-    ) -> (Vec2, Vec2) {
-        let mut left_top = Vec2::new(f32::MAX, -f32::MAX);
-        let mut right_bot = Vec2::new(-f32::MAX, f32::MAX);
-
+        glt: &mut Vec2,
+        grb: &mut Vec2,
+    ) {
         let anim = &self.animations[anim_idx];
         let last_frame = if let Some(kf) = anim.keyframes.last() {
             kf.frame + 1
@@ -1968,12 +1967,10 @@ impl Armature {
         let all_frames = last_frame * cycles;
         for f in 0..all_frames {
             self.animate_bones(anim_idx, f % last_frame, true);
-            let (lt, br) = renderer::get_sprite_boundary(&self, camera);
-            left_top = Vec2::new(left_top.x.min(lt.x), left_top.y.max(lt.y));
-            right_bot = Vec2::new(right_bot.x.max(br.x), right_bot.y.min(br.y));
+            let (lt, rb) = renderer::get_sprite_boundary(&self, camera);
+            *glt = Vec2::new(lt.x.min(glt.x), lt.y.max(glt.y));
+            *grb = Vec2::new(rb.x.max(grb.x), rb.y.min(grb.y));
         }
-
-        (left_top, right_bot)
     }
 }
 
