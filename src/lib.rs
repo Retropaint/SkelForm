@@ -1606,6 +1606,9 @@ impl BackendRenderer {
         zip.write(serde_json::to_string(&shared.cutscene)?.as_bytes())?;
         zip.finish()?;
 
+        shared.cutscene.undo_states.unsaved_undo_actions =
+            shared.cutscene.undo_states.undo_actions.len();
+
         *shared.ui.save_finished.lock().unwrap() = true;
 
         Ok(())
