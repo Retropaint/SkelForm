@@ -280,10 +280,9 @@ pub fn render_cutscene_spritesheets(shared: &mut crate::Shared, backend: &Backen
         shared.cutscene.sel_anim_frame = f;
         shared.cutscene.animating = true;
         shared.cutscene.animate(&shared.tabs);
-        let color = shared.cutscene.clear_color.clone();
         backend.take_cutscene_screenshot(
             shared.cutscene.cam().scale * shared.ui.scene_res_quality,
-            &color,
+            &shared.cutscene.clear_color.clone(),
             &mut shared.ui.rendered_spritesheets[0],
             &mut shared.ui.mapped_frames,
             &shared.renderer,
@@ -1499,13 +1498,20 @@ pub fn process_screenshot(
 
     let img = image::RgbaImage::from_raw(resolution.x as u32, resolution.y as u32, rgba)
         .expect("Invalid RGBA buffer");
+    let dyn_img =
+        image::DynamicImage::ImageRgba8(img).resize(128, 128, imageops::FilterType::Nearest);
 
     let mut png_buf = Vec::new();
     let encoder = image::codecs::png::PngEncoder::new(&mut png_buf);
 
     let rgba8 = image::ExtendedColorType::Rgba8;
     encoder
-        .write_image(img.as_raw(), img.width(), img.height(), rgba8)
+        .write_image(
+            dyn_img.as_rgba8().unwrap(),
+            dyn_img.width(),
+            dyn_img.height(),
+            rgba8,
+        )
         .unwrap();
 
     png_buf

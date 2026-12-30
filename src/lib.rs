@@ -1592,6 +1592,27 @@ impl BackendRenderer {
         *shared.ui.saving.lock().unwrap() = Saving::None;
         shared.cutscene.path = Some(save_path.clone());
 
+        // take screenshot of armature, for thumbnail
+        let mut frames = vec![];
+        self.take_cutscene_screenshot(
+            shared.cutscene.cam().scale * shared.ui.scene_res_quality,
+            &shared.cutscene.clear_color.clone(),
+            &mut frames,
+            &mut shared.ui.mapped_frames,
+            &shared.renderer,
+            &mut shared.cutscene,
+            &shared.config,
+            &mut shared.tabs,
+        );
+        let buffer = frames[0].buffer.clone();
+        let screenshot_res = shared.screenshot_res;
+        let thumb_buf = utils::process_screenshot(
+            &buffer,
+            &self.gpu.device,
+            self.gpu.surface_format,
+            screenshot_res,
+        );
+
         #[cfg(not(target_arch = "wasm32"))]
         shared.ui.add_to_recent_paths(&save_path);
 
@@ -1604,6 +1625,8 @@ impl BackendRenderer {
             .compression_method(zip::CompressionMethod::Stored);
         zip.start_file("cutscene.json", options.clone()).unwrap();
         zip.write(serde_json::to_string(&shared.cutscene)?.as_bytes())?;
+        zip.start_file("thumbnail.png", options.clone()).unwrap();
+        zip.write(&thumb_buf).unwrap();
         zip.finish()?;
 
         shared.cutscene.undo_states.unsaved_undo_actions =
