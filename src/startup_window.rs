@@ -592,8 +592,15 @@ pub fn skf_file_button(
                 config.colors.text.into(),
             );
 
-            // add autosave note, to bottom if this is an autosave file
-            if filename == "autosave.skf" {
+            // notes at the bottom of the file
+            let note = if filename == "autosave.skf" {
+                &shared_ui.loc("startup.autosave_note")
+            } else if path.extension().unwrap() == "skfcs" {
+                "Cutscene file 🎥"
+            } else {
+                ""
+            };
+            if note != "" {
                 let heading_pos = egui::Pos2::new(
                     ui.min_rect().left_bottom().x + 72.,
                     ui.min_rect().left_bottom().y,
@@ -603,11 +610,11 @@ pub fn skf_file_button(
                 ui.painter().text(
                     heading_pos,
                     egui::Align2::LEFT_BOTTOM,
-                    &shared_ui.loc("startup.autosave_note"),
+                    &note,
                     egui::FontId::new(11., egui::FontFamily::Proportional),
                     col.into(),
                 );
-            }
+            };
         });
 
         // load file by importing it
